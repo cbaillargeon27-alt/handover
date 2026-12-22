@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handover - server lifecycle</title>
+<style>
+  :root {
+    color-scheme: light;
+    --plane:        #f9f9f7;
+    --surface:      #fcfcfb;
+    --ink:          #0b0b0b;
+    --ink-2:        #52514e;
+    --muted:        #898781;
+    --grid:         #e1e0d9;
+    --baseline:     #c3c2b7;
+    --ring:         rgba(11,11,11,0.10);
+    --series-1:     #2a78d6;
+    --good:         #0ca30c;
+    --warning:      #fab219;
+    --serious:      #ec835a;
+    --critical:     #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --plane: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7;
+      --muted: #898781; --grid: #2c2c2a; --baseline: #383835;
+      --ring: rgba(255,255,255,0.10); --series-1: #3987e5;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --plane: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7;
+    --muted: #898781; --grid: #2c2c2a; --baseline: #383835;
+    --ring: rgba(255,255,255,0.10); --series-1: #3987e5;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--plane); color: var(--ink);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+           margin-bottom: 4px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  .sub { color: var(--ink-2); margin: 6px 0 28px; max-width: 70ch; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em;
+       color: var(--muted); margin: 36px 0 12px; font-weight: 600; }
+  .card { background: var(--surface); border: 1px solid var(--ring);
+          border-radius: 10px; padding: 18px 20px; }
+
+  /* Stat tiles - value in primary ink, never a series color. */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr));
+           gap: 12px; }
+  .tile .k { color: var(--muted); font-size: 12px; text-transform: uppercase;
+             letter-spacing: 0.06em; }
+  .tile .v { font-size: 30px; line-height: 1.1; margin-top: 6px; }
+  .tile .n { color: var(--ink-2); font-size: 12px; margin-top: 4px; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+
+  /* Bars: one hue, magnitude by length. 4px rounded data-end on the baseline. */
+  .bars { display: grid; gap: 7px; }
+  .bar { display: grid; grid-template-columns: 136px 1fr 44px; align-items: center;
+         gap: 10px; }
+  .bar .lab { color: var(--ink-2); font-size: 12.5px; text-align: right;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .track { height: 14px; background: linear-gradient(var(--grid),var(--grid))
+                left center / 100% 1px no-repeat; position: relative; }
+  .bar .fill { height: 14px; background: var(--series-1);
+               border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bar .fill[data-zero="1"] { background: var(--grid); }
+  .bar .val { font-variant-numeric: tabular-nums; color: var(--ink-2);
+              font-size: 12.5px; }
+
+  /* Status: colour plus the word, always. */
+  .sev { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px;
+         text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-2); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .dot.critical { background: var(--critical); }
+  .dot.warning  { background: var(--warning); }
+  .dot.muted    { background: var(--baseline); }
+  .dot.good     { background: var(--good); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11.5px;
+       text-transform: uppercase; letter-spacing: 0.06em;
+       border-bottom: 1px solid var(--grid); padding: 8px 10px 8px 0; }
+  td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--grid);
+       vertical-align: top; }
+  td.mono, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                   font-size: 12px; }
+  tr:last-child td { border-bottom: none; }
+
+  .prop { border: 1px solid var(--ring); border-radius: 10px; padding: 16px 18px;
+          background: var(--surface); margin-bottom: 12px; }
+  .prop h3 { margin: 0 0 2px; font-size: 14px; display: flex; gap: 10px;
+             align-items: center; flex-wrap: wrap; }
+  .prop .cause { color: var(--ink-2); margin: 8px 0; }
+  .diff { font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 12.5px; background: var(--plane); border: 1px solid var(--grid);
+          border-radius: 6px; padding: 10px 12px; margin: 10px 0; }
+  .diff .minus { color: var(--critical); }
+  .diff .plus  { color: var(--good); }
+  .msg { white-space: pre-wrap; border-left: 2px solid var(--baseline);
+         padding-left: 12px; color: var(--ink-2); margin: 10px 0; }
+  .checks { font-size: 12.5px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .checks li { padding: 3px 0; color: var(--ink-2); display: flex; gap: 7px; }
+  .pill { display: inline-block; font-size: 11px; letter-spacing: 0.04em;
+          text-transform: uppercase; border: 1px solid var(--ring);
+          border-radius: 999px; padding: 2px 8px; color: var(--ink-2); }
+  form.inline { display: inline-flex; gap: 8px; align-items: center; margin-top: 12px; }
+  input[type=text] { font: inherit; padding: 6px 9px; border-radius: 6px;
+                     border: 1px solid var(--baseline); background: var(--plane);
+                     color: var(--ink); }
+  button { font: inherit; padding: 6px 13px; border-radius: 6px; cursor: pointer;
+           border: 1px solid var(--baseline); background: var(--surface);
+           color: var(--ink); }
+  button.primary { border-color: var(--series-1); color: var(--series-1); }
+  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  details summary { cursor: pointer; color: var(--ink-2); font-size: 12.5px; }
+  .ev { font-size: 12px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Handover</h1>
+    <span class="pill">synthetic data &middot; nothing here is a real asset</span>
+  </header>
+  <p class="sub">{{ automation }}</p>
+
+  <div class="tiles">
+    <div class="card tile">
+      <div class="k">Records compared</div>
+      <div class="v">{{ snap.records_compared }}</div>
+      <div class="n">{{ snap.assets }} assets &middot; {{ snap.tickets }} tickets
+        &middot; {{ snap.scans }} scans</div>
+    </div>
+    <div class="card tile">
+      <div class="k">Open findings</div>
+      <div class="v">{{ snap.findings_open }}</div>
+      <div class="n">{{ snap.findings_total }} found, {{ snap.findings_resolved }} resolved</div>
+    </div>
+    <div class="card tile">
+      <div class="k">Awaiting a person</div>
+      <div class="v">{{ queue|length }}</div>
+      <div class="n">{{ snap.proposals }} drafted in total</div>
+    </div>
+    <div class="card tile">
+      <div class="k">Blocked by the verifier</div>
+      <div class="v">{{ snap.verifier_blocked }}</div>
+      <div class="n">model output rejected before review</div>
+    </div>
+    <div class="card tile">
+      <div class="k">Est. hours saved</div>
+      <div class="v">{{ snap.est_hours_saved }}</div>
+      <div class="n">estimate from a stated per-finding assumption, not a measurement</div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <h2>Where the fleet is</h2>
+      <div class="card">
+        <div class="bars">
+          {% for stage, n in funnel %}
+          <div class="bar" title="{{ stage }}: {{ n }} ticket(s)">
+            <div class="lab">{{ stage }}</div>
+            <div class="track">
+              <div class="fill" data-zero="{{ 1 if n == 0 else 0 }}"
+                   style="width: {{ (100 * n / funnel_max)|round(1) }}%"></div>
+            </div>
+            <div class="val">{{ n }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="note">Tickets by current lifecycle stage.</p>
+      </div>
+    </div>
+    <div>
+      <h2>What the checker found</h2>
+      <div class="card">
+        <div class="bars">
+          {% for kind, n in kinds %}
+          <div class="bar" title="{{ kind }}: {{ n }} finding(s)">
+            <div class="lab">{{ kind }}</div>
+            <div class="track">
+              <div class="fill" style="width: {{ (100 * n / kind_max)|round(1) }}%"></div>
+            </div>
+            <div class="val">{{ n }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="note">Every one of these is a plain comparison between two
+          systems of record, or between a record and the floor scan. No model
+          is involved in finding them.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>Waiting for a person</h2>
+  {% if not queue %}
+    <div class="card"><p class="note" style="margin:0">Nothing drafted yet. Run
+      <span class="mono">python3 cli.py triage</span>.</p></div>
+  {% endif %}
+  {% for item in queue %}
+  {% set p = item.p %}{% set v = item.verify %}
+  <div class="prop">
+    <h3>
+      <span class="mono">{{ p.proposal_id }}</span>
+      <span>{{ p.kind }}</span>
+      <span class="sev"><i class="dot {{ sev_status[p.severity] }}"></i>{{ p.severity }}</span>
+      {% if v.verdict == 'blocked' %}
+        <span class="sev"><i class="dot critical"></i>blocked by the verifier</span>
+      {% elif v.verdict == 'flagged' %}
+        <span class="sev"><i class="dot warning"></i>flagged</span>
+      {% else %}
+        <span class="sev"><i class="dot good"></i>checks clean</span>
+      {% endif %}
+      <span class="pill">{{ p.model }}</span>
+    </h3>
+    <div class="ev">{{ p.summary }}</div>
+    <p class="cause"><strong>Likely cause.</strong> {{ p.likely_cause }}
+      &nbsp;<span class="pill">{{ p.owner_team }}</span>
+      <span class="pill">confidence {{ '%.2f'|format(p.confidence or 0) }}</span></p>
+
+    {% if item.diff.table %}
+    <div class="diff">
+      {{ item.diff.table }}.{{ item.diff.field }} on {{ item.diff.id }}<br>
+      <span class="minus">- {{ item.diff.before }}</span><br>
+      <span class="plus">+ {{ item.diff.after }}</span>
+    </div>
+    {% else %}
+    <div class="diff">{{ item.diff.note }}</div>
+    {% endif %}
+
+    <div class="msg">{{ p.draft_message }}</div>
+
+    {% if v.hard or v.soft %}
+    <ul class="checks">
+      {% for c in v.hard %}
+      <li><i class="dot critical" style="margin-top:6px"></i>
+        <span><strong>{{ c.check }}</strong> &mdash; {{ c.detail }}</span></li>
+      {% endfor %}
+      {% for c in v.soft %}
+      <li><i class="dot warning" style="margin-top:6px"></i>
+        <span><strong>{{ c.check }}</strong> &mdash; {{ c.detail }}</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    <form class="inline" method="post" action="/approve/{{ p.proposal_id }}">
+      <input type="text" name="actor" placeholder="your name" required>
+      <input type="text" name="note" placeholder="note">
+      {% if v.verdict == 'blocked' %}
+        <input type="hidden" name="override" value="1">
+        <button type="submit">Override and apply</button>
+      {% else %}
+        <button class="primary" type="submit">Approve</button>
+      {% endif %}
+      <button type="submit" formaction="/reject/{{ p.proposal_id }}"
+              formnovalidate>Reject</button>
+    </form>
+    <details style="margin-top:12px">
+      <summary>evidence the checker used</summary>
+      <pre class="mono" style="white-space:pre-wrap">{{ item.evidence|tojson(indent=2) }}</pre>
+    </details>
+  </div>
+  {% endfor %}
+
+  <h2>Open findings</h2>
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th>Severity</th><th>Kind</th><th>What disagrees</th><th>Asset</th>
+        <th>First seen</th><th>Proposal</th>
+      </tr></thead>
+      <tbody>
+      {% for f in findings %}
+        <tr>
+          <td><span class="sev"><i class="dot {{ sev_status[f.severity] }}"></i>{{ f.severity }}</span></td>
+          <td>{{ f.kind }}</td>
+          <td>{{ f.summary }}</td>
+          <td class="mono">{{ f.asset_id or f.request_id or f.rack_id or '' }}</td>
+          <td class="mono">{{ f.first_seen[:16] }}</td>
+          <td class="mono">{{ f.proposal_id or '—' }}
+            {% if f.proposal_status %}<br><span class="pill">{{ f.proposal_status }}</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Audit trail</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Object</th><th>Change</th></tr></thead>
+      <tbody>
+      {% for a in audit %}
+        <tr>
+          <td class="mono">{{ a.at[:19] }}</td>
+          <td>{{ a.actor }}</td>
+          <td>{{ a.action }}</td>
+          <td class="mono">{{ a.object_id or '' }}</td>
+          <td class="mono">{% if a.before %}{{ a.before }} &rarr; {{ a.after }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="note">Every applied change is here with its before and after, and the
+      name of the person who approved it.</p>
+  </div>
+
+  <form method="post" action="/recheck" style="margin-top:24px">
+    <button type="submit">Run the checker again</button>
+  </form>
+  <p class="note">Last run {{ snap.last_run }} &middot; {{ snap.runs }} run(s) &middot;
+    estimate assumption: {{ snap.minutes_assumption }}</p>
+</div>
+</body>
+</html>

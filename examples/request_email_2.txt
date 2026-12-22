@@ -1,0 +1,7 @@
+From: priya.raman@
+Subject: market data capacity
+
+Can we get 4 of the R660s stood up for the new market-data feed?
+Needed by 2027-02-14.
+
+- Priya
