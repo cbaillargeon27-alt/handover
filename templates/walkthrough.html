@@ -148,6 +148,82 @@
   .step.dense .bar-row .track, .step.dense .bar-row .fill { height: 12px; }
   .step.dense .note { margin-top: 20px; }
 
+
+  /* ---- animation ---------------------------------------------------- */
+  /* Boxes arrive in the order you talk about them, rather than all at once. */
+  .step.on .card, .step.on .bignum div, .step.on pre.email {
+    animation: box .42s cubic-bezier(.2,.7,.3,1) backwards;
+  }
+  .step.on .card:nth-of-type(2), .step.on .bignum div:nth-child(2) { animation-delay: .09s; }
+  .step.on .card:nth-of-type(3), .step.on .bignum div:nth-child(3) { animation-delay: .18s; }
+  .step.on .bignum div:nth-child(4) { animation-delay: .27s; }
+  .grid3 > .card:nth-child(1) { animation-delay: 0s; }
+  .grid3 > .card:nth-child(2) { animation-delay: .1s; }
+  .grid3 > .card:nth-child(3) { animation-delay: .2s; }
+  .grid2 > *:nth-child(2) { animation-delay: .12s; }
+  @keyframes box {
+    from { opacity: 0; transform: translateY(10px) scale(.985); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* ---- the pipeline figure ------------------------------------------ */
+  figure.pipe { margin: 0; }
+  figure.pipe svg { width: 100%; height: auto; display: block; }
+  .pipe .station rect { fill: var(--surface); stroke: var(--brand); stroke-width: 1.5; }
+  .pipe .station text.t { fill: var(--brand); font: 600 15px var(--sans); }
+  .pipe .station text.s { fill: var(--navy-2); font: 12px var(--sans); }
+  .pipe .station.model rect { stroke-dasharray: 5 4; }
+  .pipe .flow { stroke: var(--rule-strong); stroke-width: 1.5; fill: none; }
+  .pipe .flow.dead { stroke: var(--critical); }
+  .pipe text.edge { fill: var(--muted); font: 11.5px var(--sans); }
+  .pipe text.edge.dead { fill: var(--critical); }
+
+  /* Everything starts recessive; the run lights each station in turn. */
+  .pipe .station, .pipe .flow, .pipe text.edge, .pipe .deadmark {
+    opacity: .2; transition: opacity .45s ease;
+  }
+  .pipe .lit { opacity: 1; }
+  .pipe .station.lit rect { stroke-width: 2; }
+  .pipe .station.now rect { fill: var(--tint); }
+  .pipe .packet { opacity: 0; transition: transform .62s cubic-bezier(.4,0,.2,1), opacity .25s; }
+  .pipe .packet.on { opacity: 1; }
+  .pipe .packet circle { fill: var(--brand); }
+  .pipe .packet.bad circle { fill: var(--critical); }
+
+  .pipecap {
+    display: flex; align-items: center; gap: 14px; margin-top: 22px;
+    min-height: 46px;
+  }
+  .pipecap .txt { font-size: 16px; color: var(--navy); }
+  .pipecap .txt b { color: var(--brand); }
+  .replay {
+    font: 600 11.5px var(--sans); letter-spacing: .08em; text-transform: uppercase;
+    border: 1px solid var(--rule-strong); background: var(--surface); color: var(--navy-2);
+    border-radius: 2px; padding: 7px 13px; cursor: pointer; flex: none;
+  }
+  .replay:hover { border-color: var(--brand); color: var(--brand); }
+
+  /* ---- step 8: the proposal is thrown back -------------------------- */
+  .throw { transition: transform .5s cubic-bezier(.3,0,.2,1); }
+  .throw.out { transform: translateX(22px); }
+  .throw.back { transform: translateX(-10px); }
+  .stamp {
+    position: absolute; top: 14px; right: 16px; opacity: 0;
+    border: 2px solid var(--critical); color: var(--critical);
+    font: 700 13px var(--sans); letter-spacing: .14em; text-transform: uppercase;
+    padding: 5px 12px; border-radius: 2px; transform: rotate(-7deg) scale(1.5);
+    transition: opacity .25s ease, transform .3s cubic-bezier(.2,1.4,.4,1);
+    pointer-events: none; background: var(--surface);
+  }
+  .stamp.on { opacity: 1; transform: rotate(-7deg) scale(1); }
+  .rel { position: relative; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .step.on .card, .step.on .bignum div, .step.on pre.email { animation: none; }
+    .pipe .station, .pipe .flow, .pipe text.edge, .pipe .deadmark { opacity: 1; }
+    .pipe .packet, .throw, .stamp { transition: none; }
+  }
+
   .verdict {
     display: inline-flex; align-items: center; gap: 8px; font-weight: 600;
     font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
@@ -189,7 +265,7 @@
 <main id="stage">
 {% for s in steps %}
 <section class="step{{ ' on' if loop.first }}{{ ' dense' if s.kind == 'lifecycle' }}"
-         data-say="{{ s.say }}">
+         data-kind="{{ s.kind }}" data-say="{{ s.say }}">
   <div class="n">Step {{ s.n }}</div>
   <h1>{{ s.title }}</h1>
   <p class="lede">{{ s.lede }}</p>
@@ -226,6 +302,106 @@
       </div>
     </div>
     <p class="stat"><b>{{ s.disagreement }}</b></p>
+
+
+  {# ---------------------------------------------------------- pipeline #}
+  {% elif s.kind == 'pipeline' %}
+    <figure class="pipe" id="pipe">
+      <svg viewBox="0 0 1180 300" role="img"
+           aria-label="A record flows from three systems of record into a deterministic
+                       checker, becomes a finding, is explained and drafted by Claude,
+                       is re-checked by the verifier which can block it outright, and
+                       only then reaches a person, whose approval writes back to the
+                       asset database.">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="var(--rule-strong)"/>
+          </marker>
+          <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="var(--critical)"/>
+          </marker>
+        </defs>
+
+        <!-- the three sources -->
+        <g class="station s0" data-s="0">
+          <rect x="8" y="34" width="150" height="40" rx="2"/>
+          <text class="t" x="20" y="59" font-size="13">inventory</text>
+          <rect x="8" y="86" width="150" height="40" rx="2"/>
+          <text class="t" x="20" y="111" font-size="13">ticket queue</text>
+          <rect x="8" y="138" width="150" height="40" rx="2"/>
+          <text class="t" x="20" y="163" font-size="13">floor scan</text>
+        </g>
+
+        <g class="flow f0" data-f="0">
+          <path d="M158 54 H186 V106" marker-end="url(#ah)"/>
+          <path d="M158 106 H196" marker-end="url(#ah)"/>
+          <path d="M158 158 H186 V110" marker-end="url(#ah)"/>
+        </g>
+        <text class="edge e0" data-f="0" x="180" y="204" text-anchor="middle">compare</text>
+
+        <g class="station s1" data-s="1">
+          <rect x="208" y="78" width="156" height="58" rx="2"/>
+          <text class="t" x="224" y="104">the checker</text>
+          <text class="s" x="224" y="123">14 comparisons</text>
+        </g>
+
+        <path class="flow f1" data-f="1" d="M364 107 H404" marker-end="url(#ah)"/>
+        <text class="edge e1" data-f="1" x="388" y="68" text-anchor="middle">mismatch</text>
+
+        <g class="station s2" data-s="2">
+          <rect x="412" y="78" width="146" height="58" rx="2"/>
+          <text class="t" x="428" y="104">a finding</text>
+          <text class="s" x="428" y="123">kind · severity · evidence</text>
+        </g>
+
+        <path class="flow f2" data-f="2" d="M558 107 H598" marker-end="url(#ah)"/>
+        <text class="edge e2" data-f="2" x="582" y="68" text-anchor="middle">explain</text>
+
+        <g class="station s3 model" data-s="3">
+          <rect x="606" y="78" width="156" height="58" rx="2"/>
+          <text class="t" x="622" y="104">Claude</text>
+          <text class="s" x="622" y="123">cause · owner · draft</text>
+        </g>
+        <text class="edge e3b" data-f="3" x="684" y="158" text-anchor="middle">cannot write</text>
+
+        <path class="flow f3" data-f="3" d="M762 107 H802" marker-end="url(#ah)"/>
+        <text class="edge e3" data-f="3" x="786" y="68" text-anchor="middle">proposal</text>
+
+        <g class="station s4" data-s="4">
+          <rect x="810" y="78" width="156" height="58" rx="2"/>
+          <text class="t" x="826" y="104">the verifier</text>
+          <text class="s" x="826" y="123">8 checks vs the database</text>
+        </g>
+
+        <!-- blocked: the path that ends -->
+        <path class="flow dead f5" data-f="5" d="M888 136 V196" marker-end="url(#ahr)"/>
+        <g class="deadmark f5" data-f="5">
+          <text class="edge dead" x="900" y="170">blocked</text>
+          <text class="edge dead" x="888" y="226" text-anchor="middle">never reaches a record</text>
+        </g>
+
+        <path class="flow f4" data-f="4" d="M966 107 H1006" marker-end="url(#ah)"/>
+        <text class="edge e4" data-f="4" x="990" y="68" text-anchor="middle">clean</text>
+
+        <g class="station s5" data-s="5">
+          <rect x="1014" y="78" width="156" height="58" rx="2"/>
+          <text class="t" x="1030" y="104">a person</text>
+          <text class="s" x="1030" y="123">approves or rejects</text>
+        </g>
+
+        <!-- and only then back to the system of record -->
+        <path class="flow f6" data-f="6" d="M1092 136 V266 H83 V82" marker-end="url(#ah)"/>
+        <text class="edge e6" data-f="6" x="588" y="284" text-anchor="middle">applied, with a name on it</text>
+
+        <g class="packet" id="packet"><circle r="7" cx="0" cy="0"/></g>
+      </svg>
+      <figcaption class="pipecap">
+        <button class="replay" id="replay">Replay</button>
+        <span class="txt" id="pipecap">Press replay to walk the path.</span>
+      </figcaption>
+    </figure>
 
   {# ---------------------------------------------------------- 2 #}
   {% elif s.kind == 'intake' %}
@@ -358,7 +534,8 @@
   {# ---------------------------------------------------------- 7 #}
   {% elif s.kind == 'verifier' %}
     <div class="grid2">
-      <div class="card">
+      <div class="card throw rel" id="throwCard">
+        <div class="stamp" id="stamp">blocked</div>
         <h4>What the model returned</h4>
         <p style="margin:0 0 14px"><strong style="color:var(--brand)">Cause.</strong>
           {{ s.payload.likely_cause }}</p>
@@ -449,7 +626,8 @@
 
 <div class="say" id="say"><b>say</b><span id="sayText"></span></div>
 <div class="help">
-  <kbd>←</kbd> <kbd>→</kbd> move &nbsp;·&nbsp; <kbd>N</kbd> speaker notes
+  <kbd>←</kbd> <kbd>→</kbd> move &nbsp;·&nbsp; <kbd>R</kbd> replay &nbsp;·&nbsp;
+  <kbd>N</kbd> speaker notes
   &nbsp;·&nbsp; <kbd>Esc</kbd> <a href="/">back to the dashboard</a>
 </div>
 
@@ -460,6 +638,73 @@
   const sayText = document.getElementById('sayText');
   let i = 0;
 
+
+  /* ---- the pipeline run -------------------------------------------- */
+  // Each phase lights a station or an edge and moves the packet to it. The
+  // timeline is data so the caption and the drawing can never drift apart.
+  const PHASES = [
+    {at: [83, 107],   s: 0,  f: null, cap: 'Three systems of record. Each is right about something different.'},
+    {at: [196, 107],  s: null, f: 0,  cap: 'Code reads all three and <b>compares them to each other</b>.'},
+    {at: [286, 107],  s: 1,  f: null, cap: 'The checker. Fourteen comparisons, deterministic, unattended.'},
+    {at: [485, 107],  s: 2,  f: 1,    cap: 'A disagreement becomes a <b>finding</b>, with the evidence that produced it.'},
+    {at: [684, 107],  s: 3,  f: 2,    cap: 'Claude explains it and drafts the fix &mdash; the only station that can be wrong in an interesting way.'},
+    {at: [888, 107],  s: 4,  f: 3,    cap: 'Its output is handed straight to <b>code that re-reads it</b> against the database.'},
+    {at: [888, 196],  s: null, f: 5,  bad: true,
+     cap: 'A proposal that contradicts the floor scan <b>stops here</b>. It never reaches a record.'},
+    {at: [1092, 107], s: 5,  f: 4,    cap: 'What survives reaches <b>a person</b>, with the diff and every check it passed.'},
+    {at: [83, 54],    s: 0,  f: 6,    cap: 'Only their approval writes back &mdash; with their name on it.'},
+  ];
+
+  let pipeTimer = [];
+  function runPipe() {
+    const fig = document.getElementById('pipe');
+    if (!fig) return;
+    const packet = document.getElementById('packet');
+    const cap = document.getElementById('pipecap');
+    pipeTimer.forEach(clearTimeout); pipeTimer = [];
+    fig.querySelectorAll('.lit, .now').forEach(e => e.classList.remove('lit', 'now'));
+    packet.classList.remove('on', 'bad');
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    PHASES.forEach((p, k) => {
+      const run = () => {
+        if (p.f !== null) fig.querySelectorAll('[data-f="' + p.f + '"]')
+          .forEach(e => e.classList.add('lit'));
+        if (p.s !== null) {
+          fig.querySelectorAll('.station.now').forEach(e => e.classList.remove('now'));
+          fig.querySelectorAll('[data-s="' + p.s + '"]')
+            .forEach(e => e.classList.add('lit', 'now'));
+        }
+        packet.classList.add('on');
+        packet.classList.toggle('bad', !!p.bad);
+        packet.style.transform = 'translate(' + p.at[0] + 'px,' + p.at[1] + 'px)';
+        cap.innerHTML = p.cap;
+      };
+      if (reduced) run();
+      else pipeTimer.push(setTimeout(run, k === 0 ? 120 : 120 + k * 1150));
+    });
+    if (!reduced) pipeTimer.push(setTimeout(
+      () => packet.classList.remove('on'), 120 + PHASES.length * 1150));
+  }
+
+  /* ---- step 8: the proposal is thrown back -------------------------- */
+  let throwTimer = [];
+  function runThrow() {
+    const card = document.getElementById('throwCard');
+    const stamp = document.getElementById('stamp');
+    if (!card) return;
+    throwTimer.forEach(clearTimeout); throwTimer = [];
+    card.classList.remove('out', 'back'); stamp.classList.remove('on');
+    throwTimer.push(setTimeout(() => card.classList.add('out'), 450));
+    throwTimer.push(setTimeout(() => {
+      card.classList.remove('out'); card.classList.add('back');
+      stamp.classList.add('on');
+    }, 1150));
+    throwTimer.push(setTimeout(() => card.classList.remove('back'), 1700));
+  }
+
+  const ON_ENTER = {pipeline: runPipe, verifier: runThrow};
+
   function show(next) {
     i = Math.max(0, Math.min(steps.length - 1, next));
     steps.forEach((s, k) => s.classList.toggle('on', k === i));
@@ -468,6 +713,8 @@
     sayText.textContent = steps[i].dataset.say || '';
     document.getElementById('stage').scrollTop = 0;
     history.replaceState(null, '', '#' + (i + 1));
+    const enter = ON_ENTER[steps[i].dataset.kind];
+    if (enter) enter();
   }
 
   document.addEventListener('keydown', e => {
@@ -477,9 +724,11 @@
     else if (e.key === 'End') show(steps.length - 1);
     else if (e.key.toLowerCase() === 'n') document.body.classList.toggle('notes');
     else if (e.key === 'Escape') location.href = '/';
-    else if (/^[1-9]$/.test(e.key)) show(parseInt(e.key, 10) - 1);
+    else if (/^[0-9]$/.test(e.key)) show((e.key === '0' ? 10 : +e.key) - 1);
+    else if (e.key.toLowerCase() === 'r') runPipe();
   });
   ticks.forEach(t => t.addEventListener('click', () => show(+t.dataset.go)));
+  document.getElementById('replay').addEventListener('click', runPipe);
 
   function fromHash() {
     const n = parseInt((location.hash || '#1').slice(1), 10);

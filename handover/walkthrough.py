@@ -75,6 +75,37 @@ def build(conn):
     })
 
     # ---------------------------------------------------------------- 2
+    counts = snap["proposal_status"]
+    steps.append({
+        "n": 0,
+        "title": "The path from a disagreement to a fix",
+        "lede": "Seven stations. Only one of them is a model, and it sits "
+                "between two layers of plain code on purpose.",
+        "kind": "pipeline",
+        "stations": [
+            {"id": "sources", "label": "three systems of record",
+             "sub": f"{snap['assets']} assets · {snap['tickets']} tickets · "
+                    f"{snap['scans']} scans"},
+            {"id": "checker", "label": "the checker",
+             "sub": "14 comparisons, deterministic"},
+            {"id": "finding", "label": "a finding",
+             "sub": f"{snap['findings_open']} open right now"},
+            {"id": "model", "label": "Claude",
+             "sub": "cause · owner · draft · one proposed field"},
+            {"id": "verifier", "label": "the verifier",
+             "sub": "8 checks against the database"},
+            {"id": "person", "label": "a person",
+             "sub": f"{counts.get('applied', 0)} applied · "
+                    f"{counts.get('rejected', 0)} rejected"},
+        ],
+        "note": "The model is the only station that can be wrong in an "
+                "interesting way, so it is the only one that cannot write. "
+                "Everything it produces is re-read by code before a person "
+                "sees it, and only the person commits.",
+        "say": "If they remember one slide, make it this one. Code finds it, "
+               "the model explains it, code checks the model, a person decides.",
+    })
+
     parsed = None
     try:
         parsed = json.load(open("examples/parsed_request.json"))
@@ -249,6 +280,8 @@ def build(conn):
                "interesting question is whether you know where it doesn't.",
     })
 
+    for i, step in enumerate(steps, start=1):
+        step["n"] = i
     return steps
 
 

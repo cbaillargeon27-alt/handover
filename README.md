@@ -135,8 +135,15 @@ refuses to guess, the lifecycle, a real finding with its evidence, the model's
 proposal, **the verifier blocking a deliberately wrong answer while you watch**,
 the approval with a name on it, and the numbers read honestly.
 
-Arrow keys move, `1`–`9` jump, `N` toggles speaker notes, `Esc` returns to the
-dashboard.
+Step 2 is an animated diagram of the pipeline itself: a record travels from
+the three systems of record through the checker, becomes a finding, is
+explained by Claude, and hits the verifier — where one path stops dead and
+only the clean one reaches a person. Step 8 throws the model's own proposal
+back and stamps it blocked.
+
+Arrow keys move, `1`–`0` jump, `R` replays the animation, `N` toggles speaker
+notes, `Esc` returns to the dashboard. Animation is skipped entirely under
+`prefers-reduced-motion`.
 
 ```bash
 HANDOVER_STUB=1 .venv/bin/python cli.py demo   # or with a real key, drop the prefix
