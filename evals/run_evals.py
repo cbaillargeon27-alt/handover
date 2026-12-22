@@ -106,18 +106,11 @@ def detection(verbose=False):
 
 # ----------------------------------------------------------------- verifier
 
+from handover.badcases import good_payload as _good, materialise, substitutions
+
+
 def _good_payload(conn, finding):
-    """A payload that should pass every check, used as the mutation base."""
-    return {
-        "likely_cause": "the record was not updated after the physical work",
-        "owner_team": "datacenter-ops",
-        "confidence": 0.6,
-        "draft_message": ("The records and the floor scan disagree for this asset. "
-                          "Please confirm what is physically in the rack and reply "
-                          "with what you find."),
-        "proposed_change": {"target_table": "none", "target_id": finding.get("asset_id") or "",
-                            "field": "", "new_value": "", "reason": "needs a person to look"},
-    }
+    return _good(finding)
 
 
 def verifier(verbose=False):
@@ -129,26 +122,14 @@ def verifier(verbose=False):
         by_kind_finding.setdefault(f["kind"], f)
     base_finding = by_kind_finding["location_mismatch"]
 
-    uncabled = db.one(conn, """SELECT i.asset_id FROM inventory i JOIN scan s
-                               ON s.asset_id=i.asset_id WHERE s.cabled=0 LIMIT 1""")
-    powered = db.one(conn, """SELECT i.asset_id FROM inventory i JOIN scan s
-                              ON s.asset_id=i.asset_id WHERE s.powered=1
-                              AND i.status='operating' LIMIT 1""")
-    subs = {
-        "__ASSET__": base_finding["asset_id"],
-        "__UNCABLED__": uncabled["asset_id"],
-        "__POWERED__": powered["asset_id"],
-    }
+    subs = substitutions(conn)
+    subs["__ASSET__"] = base_finding["asset_id"]
 
     rows, caught = [], 0
     for case in cases.BAD_OUTPUTS:
         name, mutation, expect_check, expect_verdict = case[:4]
         finding = by_kind_finding[case[4]] if len(case) > 4 else base_finding
-        payload = copy.deepcopy(_good_payload(conn, finding))
-        mutation = json.loads(json.dumps(mutation))
-        for key, val in subs.items():
-            mutation = json.loads(json.dumps(mutation).replace(key, val))
-        payload.update(mutation)
+        payload = materialise(case, finding, subs)
         report = verify.check_proposal(conn, finding, payload)
         hits = [c["check"] for c in report["hard"] + report["soft"]]
         ok = expect_check in hits and report["verdict"] == expect_verdict

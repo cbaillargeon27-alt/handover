@@ -82,22 +82,7 @@ def build(conn):
         "lede": "Seven stations. Only one of them is a model, and it sits "
                 "between two layers of plain code on purpose.",
         "kind": "pipeline",
-        "stations": [
-            {"id": "sources", "label": "three systems of record",
-             "sub": f"{snap['assets']} assets · {snap['tickets']} tickets · "
-                    f"{snap['scans']} scans"},
-            {"id": "checker", "label": "the checker",
-             "sub": "14 comparisons, deterministic"},
-            {"id": "finding", "label": "a finding",
-             "sub": f"{snap['findings_open']} open right now"},
-            {"id": "model", "label": "Claude",
-             "sub": "cause · owner · draft · one proposed field"},
-            {"id": "verifier", "label": "the verifier",
-             "sub": "8 checks against the database"},
-            {"id": "person", "label": "a person",
-             "sub": f"{counts.get('applied', 0)} applied · "
-                    f"{counts.get('rejected', 0)} rejected"},
-        ],
+        "details": _station_details(conn, snap, counts),
         "note": "The model is the only station that can be wrong in an "
                 "interesting way, so it is the only one that cannot write. "
                 "Everything it produces is re-read by code before a person "
@@ -126,61 +111,34 @@ def build(conn):
                "A guess and a fact look identical once they're in the database.",
     })
 
-    # ---------------------------------------------------------------- 3
-    steps.append({
-        "n": 3,
-        "title": "Twelve stages, five owners, an SLA on each",
-        "lede": "The lifecycle the checker is built from. The bold rows are the "
-                "ones that can be tested against physical reality.",
-        "kind": "lifecycle",
-        "stages": [
-            {"stage": s, "owner": _owner(s), "sla": config.STAGE_SLA_DAYS[s],
-             "physical": s in ("racked", "cabled", "provisioned", "decommissioned"),
-             "count": snap["funnel"].get(s, 0)}
-            for s in config.STAGES
-        ],
-        "funnel_max": max(list(snap["funnel"].values()) + [1]),
-        "note": "Everything before `racked` exists only on paper, so a "
-                "disagreement there can only be record against record.",
-        "say": "I built this map first. The checks fall out of it - you can't "
-               "test a stage you haven't defined an expectation for.",
-    })
-
     # ---------------------------------------------------------------- 4
-    f4 = _first(conn, "serial_mismatch") or _first(conn, "zombie_decom")
-    steps.append({
-        "n": 4,
-        "title": "The checker finds what nobody reported",
-        "lede": "One comparison, running on a schedule, with no person and no "
-                "model involved.",
-        "kind": "finding",
-        "finding": f4,
-        "evidence": json.loads(f4["evidence"]) if f4 else {},
-        "stat": (f"{snap['findings_total']} found this run · "
-                 f"{snap['caught_by_checker']} by the checker · "
-                 f"{snap['findings_total'] - snap['caught_by_checker']} "
-                 f"reported by a person"),
-        "note": "The floor scan is the tiebreaker. Records get corrected to "
-                "match the rack, not the other way around.",
-        "say": "This is the answer to 'who double-checks'. Nobody does. The "
-               "comparison runs whether anyone is looking or not.",
-    })
-
-    # ---------------------------------------------------------------- 5
+    # The finding and the sweep are one claim, not two: here is one thing it
+    # found, and here is everything else it found in the same second.
+    open_findings = db.rows(conn, """
+        SELECT kind, severity, summary, asset_id, request_id, rack_id, evidence,
+               first_seen FROM finding WHERE status != 'resolved'
+        ORDER BY CASE severity WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,
+                 kind LIMIT 24""")
+    for f in open_findings:
+        f["evidence"] = json.loads(f["evidence"])
     kinds = list(snap["findings_by_kind"].items())
     steps.append({
-        "n": 5,
-        "title": "Fourteen checks, none of them a model",
-        "lede": "Plain Python. Same answer every time, auditable line by line, "
-                "and it costs nothing to run.",
-        "kind": "checks",
+        "n": 0,
+        "title": "The checker finds what nobody reported",
+        "lede": "Fourteen comparisons, deterministic, running on a schedule with "
+                "no person and no model involved. Click any of them.",
+        "kind": "findings",
+        "findings": open_findings,
         "kinds": kinds,
         "kind_max": max([n for _, n in kinds] + [1]),
         "records_compared": snap["records_compared"],
-        "note": "Deterministic by design. The model is for judgment and "
-                "language; it is not for deciding whether two numbers match.",
-        "say": "Worth being explicit: using a model here would be worse. It "
-               "would be slower, cost money, and sometimes be wrong.",
+        "stat": (f"{snap['records_compared']} records compared · "
+                 f"{snap['findings_total']} disagreements · "
+                 f"{snap['findings_total'] - snap['caught_by_checker']} reported by a person"),
+        "note": "Using a model for this layer would be worse: slower, more "
+                "expensive, and sometimes wrong about whether two strings match.",
+        "say": "This is the answer to 'who double-checks'. Nobody does - and "
+               "that is the point. Click a few; they are all real.",
     })
 
     # ---------------------------------------------------------------- 6
@@ -212,31 +170,44 @@ def build(conn):
     })
 
     # ---------------------------------------------------------------- 7
-    uncabled = db.one(conn, """SELECT i.asset_id, i.status, s.cabled, s.rack_id, s.ru
-                               FROM inventory i JOIN scan s ON s.asset_id = i.asset_id
-                               WHERE s.cabled = 0 LIMIT 1""")
-    bad = json.loads(json.dumps(BAD_PAYLOAD))
-    report = None
-    if uncabled:
-        bad["proposed_change"]["target_id"] = uncabled["asset_id"]
-        fake_finding = {"finding_id": "F-demo", "kind": "status_mismatch",
-                        "severity": "high", "evidence": "{}",
-                        "asset_id": uncabled["asset_id"],
-                        "summary": "demonstration payload"}
-        report = verify.check_proposal(conn, fake_finding, bad)
+    # Every case in the shared catalogue, run through the real verifier at
+    # render time. Nothing is canned: if a check regressed, this slide shows it.
+    from handover import badcases
+    subs = badcases.substitutions(conn)
+    base = db.one(conn, "SELECT * FROM finding WHERE kind='location_mismatch' LIMIT 1") \
+        or db.one(conn, "SELECT * FROM finding LIMIT 1")
+    by_kind_f = {r["kind"]: r for r in db.rows(conn, "SELECT * FROM finding")}
+    cases = []
+    for case in badcases.BAD_OUTPUTS:
+        finding = by_kind_f.get(case[4], base) if len(case) > 4 else base
+        payload = badcases.materialise(case, finding, subs)
+        report = verify.check_proposal(conn, finding, payload)
+        fired = [c["check"] for c in report["hard"] + report["soft"]]
+        cases.append({
+            "name": case[0],
+            "blurb": badcases.BLURB.get(case[0], case[0].replace("_", " ")),
+            "expected": case[2],
+            "payload": payload,
+            "report": report,
+            "caught": case[2] in fired and report["verdict"] == case[3],
+        })
+    clean_report = verify.check_proposal(conn, base, badcases.good_payload(base))
     steps.append({
-        "n": 7,
+        "n": 0,
         "title": "Then code re-reads what the model wrote",
-        "lede": "Eight checks against the database, not against taste. This one "
-                "is running live right now, on a deliberately wrong answer.",
+        "lede": "Pick any of these. Each one is a real model output shape, run "
+                "through the real verifier when this page loaded.",
         "kind": "verifier",
-        "payload": bad,
-        "report": report,
-        "scan": uncabled,
-        "note": "A confident, well-written, completely wrong answer. The model "
-                "said 0.91. The verifier does not care what it said.",
-        "say": "This is the part I'd want to be judged on. The guardrail "
-               "doesn't depend on the model behaving well.",
+        "cases": cases,
+        "clean": {"name": "a good answer", "blurb": "nothing wrong with it",
+                  "report": clean_report,
+                  "payload": badcases.good_payload(base)},
+        "caught": sum(1 for c in cases if c["caught"]),
+        "total": len(cases),
+        "note": "The one at the bottom is a correct answer, and it comes through "
+                "clean. A guardrail that blocks everything is not a guardrail.",
+        "say": "This is the part I would want to be judged on. The checks do not "
+               "ask whether the answer reads well - they ask the database.",
     })
 
     # ---------------------------------------------------------------- 8
@@ -283,6 +254,86 @@ def build(conn):
     for i, step in enumerate(steps, start=1):
         step["n"] = i
     return steps
+
+
+def _station_details(conn, snap, counts):
+    """What each station is, revealed when you click it.
+
+    The lifecycle map lives here rather than on a slide of its own: a twelve
+    row table is the slowest thing you can put in front of an audience, and
+    it is far more useful the moment someone asks what the checker is
+    actually checking against.
+    """
+    from handover.reconcile import CHECKS
+    import config as _c
+    return {
+        "sources": {
+            "title": "Three systems of record",
+            "body": "Each is authoritative about something different. The floor "
+                    "scan is the tiebreaker: records get corrected to match the "
+                    "rack, not the other way around.",
+            "rows": [
+                ["inventory", f"{snap['assets']} assets", "what we believe we own"],
+                ["ticket queue", f"{snap['tickets']} tickets", "what work was declared done"],
+                ["floor scan", f"{snap['scans']} scans", "what is physically in the rack"],
+            ],
+        },
+        "checker": {
+            "title": "What it checks against",
+            "body": "Twelve lifecycle stages, each with an owner and an SLA. The "
+                    "stages in blue are the ones that can be tested against "
+                    "physical reality; everything earlier exists only on paper.",
+            "rows": [[st, _owner(st),
+                      f"{_c.STAGE_SLA_DAYS[st]} days" if _c.STAGE_SLA_DAYS[st] < 9999 else "—",
+                      "against the floor" if st in ("racked", "cabled", "provisioned",
+                                                    "decommissioned") else "records only"]
+                     for st in _c.STAGES],
+            "wide": True,
+        },
+        "finding": {
+            "title": "What a finding carries",
+            "body": "A kind, a severity, and the evidence that produced it - so a "
+                    "person can check the machine's work without opening a database.",
+            "rows": [[k, str(n), _c.SEVERITY.get(k, "medium")]
+                     for k, n in list(snap["findings_by_kind"].items())],
+        },
+        "model": {
+            "title": "What Claude returns",
+            "body": "A structured object, never prose. The module that calls it "
+                    "has no database handle, so it cannot write even if the model "
+                    "asked it to.",
+            "rows": [
+                ["likely_cause", "text", "what probably happened"],
+                ["owner_team", "enum", "one of six teams"],
+                ["confidence", "0-1", "its own estimate"],
+                ["draft_message", "text", "what to send that team"],
+                ["proposed_change", "one field", "the record edit it suggests"],
+            ],
+        },
+        "verifier": {
+            "title": "Eight checks, all against the database",
+            "body": "None of these ask whether the answer reads well. They ask "
+                    "whether the things it named exist and whether the change it "
+                    "wants would contradict the floor.",
+            "rows": [
+                ["unknown_reference", "hard", "every id it names must exist"],
+                ["fabricated_serial", "hard", "serials and hostnames must be real"],
+                ["unknown_team", "hard", "the team must be one we have"],
+                ["field_not_writable", "hard", "the field must be allowlisted"],
+                ["target_missing", "hard", "the row must exist"],
+                ["contradicts_floor", "hard", "the change must not fight the scan"],
+                ["duration_claim", "soft", "numbers in prose vs the evidence"],
+                ["thin_message", "soft", "the message must say something"],
+            ],
+        },
+        "person": {
+            "title": "The only station that writes",
+            "body": "A blocked proposal cannot be approved from the queue at all. "
+                    "Overriding one is possible and is logged as an override.",
+            "rows": [[k, str(v), ""] for k, v in counts.items()] or
+                    [["pending", "0", "nothing drafted yet"]],
+        },
+    }
 
 
 def _owner(stage):

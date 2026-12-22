@@ -129,19 +129,25 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 ### Presentation mode
 
-`/walkthrough` tells the same system as nine steps, built from the live
-database rather than from screenshots — the messy email and the fields intake
-refuses to guess, the lifecycle, a real finding with its evidence, the model's
-proposal, **the verifier blocking a deliberately wrong answer while you watch**,
-the approval with a name on it, and the numbers read honestly.
+`/walkthrough` tells the same system as eight steps, built from the live
+database rather than from screenshots. Three of them are things you hand to
+the person watching:
 
-Step 2 is an animated diagram of the pipeline itself: a record travels from
-the three systems of record through the checker, becomes a finding, is
-explained by Claude, and hits the verifier — where one path stops dead and
-only the clean one reaches a person. Step 8 throws the model's own proposal
-back and stamps it blocked.
+- **Step 2** is an animated diagram of the pipeline. A record travels from the
+  three systems of record through the checker, becomes a finding, is explained
+  by Claude, and hits the verifier — where one path stops dead and only the
+  clean one reaches a person. Run either path on its own, and **click any
+  station** to see what it actually does (the lifecycle map and its SLAs live
+  behind the checker).
+- **Step 4** lists every finding on this run. Click one for the evidence that
+  produced it.
+- **Step 6** is the one to hand over. Fifteen deliberately bad model outputs,
+  each run through the real verifier when the page loaded — pick any of them
+  and watch it get thrown back. The last entry is a *correct* answer, and it
+  comes through clean, because a guardrail that blocks everything is not a
+  guardrail.
 
-Arrow keys move, `1`–`0` jump, `R` replays the animation, `N` toggles speaker
+Arrow keys move, `1`–`8` jump, `R` replays the animation, `N` toggles speaker
 notes, `Esc` returns to the dashboard. Animation is skipped entirely under
 `prefers-reduced-motion`.
 

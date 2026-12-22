@@ -13,6 +13,9 @@
     --brand: #1434CB; --brand-ink: #0f2aa3; --navy: #071945; --navy-2: #3c4a72;
     --muted: #7b86a6; --surface: #ffffff; --plane: #f6f7fc;
     --rule: #dde2f2; --rule-strong: #c3cbe6; --tint: #eef1fb;
+    /* A brighter step of the brand hue, for fills, glows and hover states.
+       Never used for small text on white - it is a surface colour. */
+    --bright: #2e5bff; --glow: rgba(20, 52, 203, .28);
     --good: #0ca30c; --warning: #fab219; --critical: #d03b3b;
     --sans: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
     --serif: "Prata", "Times New Roman", Georgia, serif;
@@ -69,9 +72,11 @@
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
   @media (max-width: 900px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
   .card {
-    background: var(--surface); border: 1px solid var(--rule); border-radius: 2px;
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 3px;
     padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(7,25,69,.05), 0 14px 30px -22px var(--glow);
   }
+  .card.lead { box-shadow: 0 1px 2px rgba(7,25,69,.05), 0 18px 34px -20px var(--glow); }
   .card.lead { border-top: 3px solid var(--brand); }
   .card h4 {
     margin: 0 0 14px; font-size: 10.5px; letter-spacing: 0.12em;
@@ -184,8 +189,18 @@
   }
   .pipe .lit { opacity: 1; }
   .pipe .station.lit rect { stroke-width: 2; }
-  .pipe .station.now rect { fill: var(--tint); }
-  .pipe .packet { opacity: 0; transition: transform .62s cubic-bezier(.4,0,.2,1), opacity .25s; }
+  .pipe .station.now rect {
+    fill: var(--brand); stroke: var(--brand);
+    filter: drop-shadow(0 3px 10px var(--glow));
+  }
+  .pipe .station.now text.t { fill: #fff; }
+  .pipe .station.now text.s { fill: #c9d6ff; }
+  .pipe .station.now.model rect { fill: var(--bright); stroke: var(--bright); }
+  .pipe .hot { cursor: pointer; }
+  .pipe .hot:hover rect { stroke: var(--bright); stroke-width: 2.5; }
+  .pipe .station.open rect { stroke: var(--bright); stroke-width: 2.5; }
+  .pipe .packet circle { filter: drop-shadow(0 0 7px var(--glow)); }
+  .pipe .packet { opacity: 0; pointer-events: none; transition: transform .62s cubic-bezier(.4,0,.2,1), opacity .25s; }
   .pipe .packet.on { opacity: 1; }
   .pipe .packet circle { fill: var(--brand); }
   .pipe .packet.bad circle { fill: var(--critical); }
@@ -194,6 +209,7 @@
     display: flex; align-items: center; gap: 14px; margin-top: 22px;
     min-height: 46px;
   }
+  .pipecap .txt { flex: 1; min-width: 0; }
   .pipecap .txt { font-size: 16px; color: var(--navy); }
   .pipecap .txt b { color: var(--brand); }
   .replay {
@@ -223,6 +239,49 @@
     .pipe .station, .pipe .flow, .pipe text.edge, .pipe .deadmark { opacity: 1; }
     .pipe .packet, .throw, .stamp { transition: none; }
   }
+
+  /* ---- interactive bits --------------------------------------------- */
+  .pick {
+    display: block; width: 100%; text-align: left; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--rule);
+    border-radius: 2px; padding: 9px 13px; margin-bottom: 6px; font: inherit;
+    font-size: 13.5px; color: var(--navy); transition: all .16s ease;
+  }
+  .pick:hover { border-color: var(--rule-strong); border-left-color: var(--bright);
+                transform: translateX(2px); }
+  .pick[aria-selected="true"] {
+    border-left-color: var(--brand); background: var(--tint);
+    box-shadow: 0 2px 12px -4px var(--glow);
+  }
+  .pick .ttl { font-weight: 600; }
+  .pick .sub { color: var(--navy-2); font-size: 12.5px; }
+  .picklist { max-height: 376px; overflow-y: auto; padding-right: 6px; }
+  .picklist::-webkit-scrollbar { width: 6px; }
+  .picklist::-webkit-scrollbar-thumb { background: var(--rule-strong); border-radius: 3px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 3px;
+         overflow: hidden; flex: none; }
+  .seg button {
+    border: 0; border-radius: 0; padding: 8px 15px; background: var(--surface);
+    white-space: nowrap;
+    font: 600 11.5px var(--sans); letter-spacing: .08em; text-transform: uppercase;
+    color: var(--navy-2); cursor: pointer;
+  }
+  .seg button + button { border-left: 1px solid var(--rule-strong); }
+  .seg button[aria-pressed="true"] { background: var(--brand); color: #fff; }
+  .seg button:hover:not([aria-pressed="true"]) { background: var(--tint); color: var(--brand); }
+
+  /* a filled panel, for the one moment that should raise the voice */
+  .panel {
+    background: var(--brand); color: #fff; border-radius: 3px; padding: 28px 30px;
+    box-shadow: 0 20px 40px -24px var(--glow);
+  }
+  .panel .v { font: 400 46px/1 var(--serif); color: #fff; }
+  .panel .k { font-size: 13px; color: #c9d6ff; margin-top: 8px; max-width: 22ch; }
+  .panel h4 { color: #c9d6ff; }
+
+  .hint { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+  .hint b { color: var(--brand); }
 
   .verdict {
     display: inline-flex; align-items: center; gap: 8px; font-weight: 600;
@@ -325,7 +384,7 @@
         </defs>
 
         <!-- the three sources -->
-        <g class="station s0" data-s="0">
+        <g class="station hot s0" data-s="0" data-detail="sources" tabindex="0" role="button" aria-label="sources">
           <rect x="8" y="34" width="150" height="40" rx="2"/>
           <text class="t" x="20" y="59" font-size="13">inventory</text>
           <rect x="8" y="86" width="150" height="40" rx="2"/>
@@ -341,7 +400,7 @@
         </g>
         <text class="edge e0" data-f="0" x="180" y="204" text-anchor="middle">compare</text>
 
-        <g class="station s1" data-s="1">
+        <g class="station hot s1" data-s="1" data-detail="checker" tabindex="0" role="button" aria-label="checker">
           <rect x="208" y="78" width="156" height="58" rx="2"/>
           <text class="t" x="224" y="104">the checker</text>
           <text class="s" x="224" y="123">14 comparisons</text>
@@ -350,7 +409,7 @@
         <path class="flow f1" data-f="1" d="M364 107 H404" marker-end="url(#ah)"/>
         <text class="edge e1" data-f="1" x="388" y="68" text-anchor="middle">mismatch</text>
 
-        <g class="station s2" data-s="2">
+        <g class="station hot s2" data-s="2" data-detail="finding" tabindex="0" role="button" aria-label="finding">
           <rect x="412" y="78" width="146" height="58" rx="2"/>
           <text class="t" x="428" y="104">a finding</text>
           <text class="s" x="428" y="123">kind · severity · evidence</text>
@@ -359,7 +418,7 @@
         <path class="flow f2" data-f="2" d="M558 107 H598" marker-end="url(#ah)"/>
         <text class="edge e2" data-f="2" x="582" y="68" text-anchor="middle">explain</text>
 
-        <g class="station s3 model" data-s="3">
+        <g class="station hot model s3" data-s="3" data-detail="model" tabindex="0" role="button" aria-label="model">
           <rect x="606" y="78" width="156" height="58" rx="2"/>
           <text class="t" x="622" y="104">Claude</text>
           <text class="s" x="622" y="123">cause · owner · draft</text>
@@ -369,7 +428,7 @@
         <path class="flow f3" data-f="3" d="M762 107 H802" marker-end="url(#ah)"/>
         <text class="edge e3" data-f="3" x="786" y="68" text-anchor="middle">proposal</text>
 
-        <g class="station s4" data-s="4">
+        <g class="station hot s4" data-s="4" data-detail="verifier" tabindex="0" role="button" aria-label="verifier">
           <rect x="810" y="78" width="156" height="58" rx="2"/>
           <text class="t" x="826" y="104">the verifier</text>
           <text class="s" x="826" y="123">8 checks vs the database</text>
@@ -385,7 +444,7 @@
         <path class="flow f4" data-f="4" d="M966 107 H1006" marker-end="url(#ah)"/>
         <text class="edge e4" data-f="4" x="990" y="68" text-anchor="middle">clean</text>
 
-        <g class="station s5" data-s="5">
+        <g class="station hot s5" data-s="5" data-detail="person" tabindex="0" role="button" aria-label="person">
           <rect x="1014" y="78" width="156" height="58" rx="2"/>
           <text class="t" x="1030" y="104">a person</text>
           <text class="s" x="1030" y="123">approves or rejects</text>
@@ -398,10 +457,23 @@
         <g class="packet" id="packet"><circle r="7" cx="0" cy="0"/></g>
       </svg>
       <figcaption class="pipecap">
+        <div class="seg" role="group" aria-label="which path to run">
+          <button id="pathBoth" aria-pressed="true">both paths</button>
+          <button id="pathBad" aria-pressed="false">blocked only</button>
+          <button id="pathGood" aria-pressed="false">clean only</button>
+        </div>
         <button class="replay" id="replay">Replay</button>
         <span class="txt" id="pipecap">Press replay to walk the path.</span>
       </figcaption>
     </figure>
+    <p class="hint" style="margin-top:18px">Click any station to see
+      <b>what it actually does</b>.</p>
+    <div class="card" id="stationCard" hidden>
+      <h4 id="stationTitle"></h4>
+      <p id="stationBody" style="margin:0 0 14px;color:var(--navy-2);max-width:72ch"></p>
+      <table><tbody id="stationRows"></tbody></table>
+    </div>
+    <script type="application/json" id="stationData">{{ s.details|tojson }}</script>
 
   {# ---------------------------------------------------------- 2 #}
   {% elif s.kind == 'intake' %}
@@ -438,70 +510,45 @@
       </div>
     </div>
 
-  {# ---------------------------------------------------------- 3 #}
-  {% elif s.kind == 'lifecycle' %}
+  {# ------------------------------------------------- findings (merged) #}
+  {% elif s.kind == 'findings' %}
+    <p class="hint">Every row below is real, found on this run. <b>Click one</b>
+      to see the evidence that produced it.</p>
     <div class="grid2">
-      <table>
-        <thead><tr><th>Stage</th><th>Owner</th><th>SLA</th><th>Testable</th></tr></thead>
-        <tbody>
-        {% for st in s.stages %}
-          <tr>
-            <td class="mono {{ 'phys' if st.physical }}">{{ st.stage }}</td>
-            <td>{{ st.owner }}</td>
-            <td class="mono">{{ st.sla if st.sla < 9999 else '—' }}</td>
-            <td>{{ 'against the floor' if st.physical else 'records only' }}</td>
-          </tr>
+      <div class="picklist" id="findList">
+        {% for f in s.findings %}
+        <button class="pick" data-i="{{ loop.index0 }}"
+                aria-selected="{{ 'true' if loop.first else 'false' }}">
+          <span class="ttl">{{ f.kind }}</span>
+          <span class="sev" style="float:right"><i class="dot
+            {{ 'critical' if f.severity == 'high' else ('warning' if f.severity == 'medium' else 'muted') }}"></i>{{ f.severity }}</span>
+          <br><span class="sub">{{ f.summary }}</span>
+        </button>
         {% endfor %}
-        </tbody>
-      </table>
-      <div class="card">
-        <h4>Where the fleet is right now</h4>
-        <div class="bars">
-          {% for st in s.stages %}
-          <div class="bar-row">
-            <div class="lab">{{ st.stage }}</div>
-            <div class="track"><div class="fill" data-zero="{{ 1 if st.count == 0 else 0 }}"
-              style="width: {{ (100 * st.count / s.funnel_max)|round(1) }}%"></div></div>
-            <div class="val">{{ st.count }}</div>
+      </div>
+      <div>
+        <div class="card lead" id="findCard">
+          <h4 id="findKind"></h4>
+          <p id="findSummary" style="margin:0 0 16px;font-size:16px"></p>
+          <table><tbody id="findEvidence"></tbody></table>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h4>Everything else it found in the same second</h4>
+          <div class="bars">
+            {% for kind, n in s.kinds %}
+            <div class="bar-row">
+              <div class="lab">{{ kind }}</div>
+              <div class="track"><div class="fill"
+                style="width: {{ (100 * n / s.kind_max)|round(1) }}%"></div></div>
+              <div class="val">{{ n }}</div>
+            </div>
+            {% endfor %}
           </div>
-          {% endfor %}
         </div>
       </div>
-    </div>
-
-  {# ---------------------------------------------------------- 4 #}
-  {% elif s.kind == 'finding' %}
-    <div class="card lead">
-      <h3 style="margin:0 0 10px;font-size:16px;display:flex;gap:12px;align-items:center">
-        <span class="mono">{{ s.finding.kind }}</span>
-        <span class="sev"><i class="dot critical"></i>{{ s.finding.severity }}</span>
-        <span class="pill">found by the checker</span>
-      </h3>
-      <p style="margin:0 0 18px;font-size:17px">{{ s.finding.summary }}</p>
-      <dl class="kv" style="grid-template-columns:150px 1fr">
-        {% for k, v in s.evidence.items() %}
-          <dt>{{ k }}</dt><dd>{{ v }}</dd>
-        {% endfor %}
-      </dl>
     </div>
     <p class="stat"><b>{{ s.stat }}</b></p>
-
-  {# ---------------------------------------------------------- 5 #}
-  {% elif s.kind == 'checks' %}
-    <div class="card">
-      <div class="bars">
-        {% for kind, n in s.kinds %}
-        <div class="bar-row">
-          <div class="lab">{{ kind }}</div>
-          <div class="track"><div class="fill"
-            style="width: {{ (100 * n / s.kind_max)|round(1) }}%"></div></div>
-          <div class="val">{{ n }}</div>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-    <p class="stat"><b>{{ s.records_compared }}</b> records compared on every run,
-      unattended, in under a second.</p>
+    <script type="application/json" id="findData">{{ s.findings|tojson }}</script>
 
   {# ---------------------------------------------------------- 6 #}
   {% elif s.kind == 'proposal' %}
@@ -531,40 +578,46 @@
     </div>
     {% endif %}
 
-  {# ---------------------------------------------------------- 7 #}
+  {# ------------------------------------------------- verifier (picker) #}
   {% elif s.kind == 'verifier' %}
+    <p class="hint"><b>{{ s.caught }} of {{ s.total }}</b> caught. Pick any one &mdash;
+      each was run through the real verifier when this page loaded.</p>
     <div class="grid2">
-      <div class="card throw rel" id="throwCard">
-        <div class="stamp" id="stamp">blocked</div>
-        <h4>What the model returned</h4>
-        <p style="margin:0 0 14px"><strong style="color:var(--brand)">Cause.</strong>
-          {{ s.payload.likely_cause }}</p>
-        <div class="diff">
-          inventory.status on {{ s.payload.proposed_change.target_id }}<br>
-          <span class="plus">+ {{ s.payload.proposed_change.new_value }}</span>
-        </div>
-        <p style="margin:14px 0 0"><span class="pill">{{ s.payload.owner_team }}</span>
-          <span class="pill">confidence {{ s.payload.confidence }}</span></p>
-      </div>
-      <div class="card" style="border-top:3px solid var(--critical)">
-        <h4 style="color:var(--critical)">What the database says</h4>
-        <dl class="kv">
-          <dt>asset</dt><dd>{{ s.scan.asset_id }}</dd>
-          <dt class="hit">cabled</dt><dd class="hit">no</dd>
-          <dt>rack</dt><dd>{{ s.scan.rack_id }} U{{ s.scan.ru }}</dd>
-        </dl>
-        {% if s.report %}
-        <p style="margin:18px 0 10px"><span class="verdict">
-          <i class="dot critical"></i>{{ s.report.verdict }}</span></p>
-        <ul class="plain">
-        {% for c in s.report.hard %}
-          <li><i class="dot critical" style="margin-top:6px"></i>
-            <span><strong class="mono" style="color:var(--navy)">{{ c.check }}</strong><br>{{ c.detail }}</span></li>
+      <div class="picklist" id="caseList">
+        {% for c in s.cases %}
+        <button class="pick" data-i="{{ loop.index0 }}"
+                aria-selected="{{ 'true' if loop.first else 'false' }}">
+          <span class="ttl">{{ c.blurb }}</span>
+          <span class="sev" style="float:right"><i class="dot
+            {{ 'critical' if c.caught else 'warning' }}"></i>{{ 'caught' if c.caught else 'missed' }}</span>
+        </button>
         {% endfor %}
-        </ul>
-        {% endif %}
+        <button class="pick" data-i="clean" aria-selected="false"
+                style="border-left-color:var(--good)">
+          <span class="ttl">{{ s.clean.name }}</span>
+          <span class="sev" style="float:right"><i class="dot good"></i>passes</span>
+          <br><span class="sub">{{ s.clean.blurb }}</span>
+        </button>
+      </div>
+      <div>
+        <div class="card throw rel" id="throwCard">
+          <div class="stamp" id="stamp">blocked</div>
+          <h4>What the model returned</h4>
+          <p id="vCause" style="margin:0 0 14px"></p>
+          <div class="diff" id="vDiff"></div>
+          <p style="margin:14px 0 0">
+            <span class="pill" id="vTeam"></span>
+            <span class="pill" id="vConf"></span></p>
+        </div>
+        <div class="card" id="vReport" style="margin-top:14px">
+          <h4>What the verifier said</h4>
+          <p style="margin:0 0 12px"><span class="verdict" id="vVerdict"></span></p>
+          <ul class="plain" id="vChecks"></ul>
+        </div>
       </div>
     </div>
+    <script type="application/json" id="caseData">{{ s.cases|tojson }}</script>
+    <script type="application/json" id="cleanData">{{ s.clean|tojson }}</script>
 
   {# ---------------------------------------------------------- 8 #}
   {% elif s.kind == 'approval' %}
@@ -604,10 +657,12 @@
 
   {# ---------------------------------------------------------- 9 #}
   {% elif s.kind == 'impact' %}
-    <div class="bignum">
-      {% for v, k in s.evals %}
-      <div><div class="v">{{ v }}</div><div class="k">{{ k }}</div></div>
-      {% endfor %}
+    <div class="panel">
+      <div class="bignum" style="margin:0">
+        {% for v, k in s.evals %}
+        <div><div class="v">{{ v }}</div><div class="k">{{ k }}</div></div>
+        {% endfor %}
+      </div>
     </div>
     <div class="card" style="margin-top:28px">
       <h4>What it still cannot see</h4>
@@ -639,6 +694,104 @@
   let i = 0;
 
 
+
+  /* ---- shared helpers ----------------------------------------------- */
+  const esc = t => String(t ?? '').replace(/[&<>]/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const json = id => {
+    const el = document.getElementById(id);
+    return el ? JSON.parse(el.textContent) : null;
+  };
+  function selectIn(list, btn) {
+    list.querySelectorAll('.pick').forEach(b =>
+      b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+  }
+  function rowsHtml(rows) {
+    return rows.map(r => '<tr>' + r.map((c, k) =>
+      '<td' + (k === 0 ? ' class="mono"' : '') + '>' + esc(c) + '</td>').join('') +
+      '</tr>').join('');
+  }
+
+  /* ---- step 2: click a station -------------------------------------- */
+  function wireStations() {
+    const data = json('stationData');
+    const card = document.getElementById('stationCard');
+    if (!data || !card) return;
+    document.querySelectorAll('.pipe .hot').forEach(g => {
+      const open = () => {
+        const d = data[g.dataset.detail];
+        if (!d) return;
+        document.querySelectorAll('.pipe .station').forEach(x => x.classList.remove('open'));
+        g.classList.add('open');
+        document.getElementById('stationTitle').textContent = d.title;
+        document.getElementById('stationBody').textContent = d.body;
+        document.getElementById('stationRows').innerHTML = rowsHtml(d.rows);
+        card.hidden = false;
+      };
+      g.addEventListener('click', open);
+      g.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { open(); e.preventDefault(); e.stopPropagation(); }
+      });
+    });
+  }
+
+  /* ---- step 4: click a finding -------------------------------------- */
+  function wireFindings() {
+    const data = json('findData');
+    const list = document.getElementById('findList');
+    if (!data || !list) return;
+    const render = i => {
+      const f = data[i];
+      document.getElementById('findKind').textContent = f.kind + ' · ' + f.severity;
+      document.getElementById('findSummary').textContent = f.summary;
+      document.getElementById('findEvidence').innerHTML =
+        rowsHtml(Object.entries(f.evidence).map(([k, v]) => [k, v]));
+    };
+    list.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
+      selectIn(list, b); render(+b.dataset.i);
+    }));
+    render(0);
+  }
+
+  /* ---- step 6: pick a bad answer, watch it bounce -------------------- */
+  function wireCases() {
+    const cases = json('caseData');
+    const clean = json('cleanData');
+    const list = document.getElementById('caseList');
+    if (!cases || !list) return;
+    const render = key => {
+      const c = key === 'clean' ? clean : cases[+key];
+      const ch = c.payload.proposed_change || {};
+      document.getElementById('vCause').innerHTML =
+        '<strong style="color:var(--brand)">Cause.</strong> ' + esc(c.payload.likely_cause);
+      document.getElementById('vDiff').innerHTML = (ch.target_table && ch.target_table !== 'none')
+        ? esc(ch.target_table + '.' + ch.field + ' on ' + ch.target_id) +
+          '<br><span class="plus">+ ' + esc(ch.new_value) + '</span>'
+        : esc(c.payload.draft_message);
+      document.getElementById('vTeam').textContent = c.payload.owner_team;
+      document.getElementById('vConf').textContent = 'confidence ' + c.payload.confidence;
+
+      const r = c.report, bad = r.verdict !== 'clean';
+      const v = document.getElementById('vVerdict');
+      v.innerHTML = '<i class="dot ' + (bad ? 'critical' : 'good') + '"></i>' + r.verdict;
+      v.style.borderColor = bad ? 'var(--critical)' : 'var(--good)';
+      v.style.color = bad ? 'var(--critical)' : 'var(--good)';
+      document.getElementById('vChecks').innerHTML =
+        (r.hard.concat(r.soft).map(x =>
+          '<li><i class="dot ' + (r.hard.includes(x) ? 'critical' : 'warning') +
+          '" style="margin-top:6px"></i><span><strong class="mono" ' +
+          'style="color:var(--navy)">' + esc(x.check) + '</strong><br>' +
+          esc(x.detail) + '</span></li>').join('')) ||
+        '<li><i class="dot good" style="margin-top:6px"></i>' +
+        '<span>every check passed - this one reaches a person</span></li>';
+      runThrow(bad);
+    };
+    list.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
+      selectIn(list, b); render(b.dataset.i);
+    }));
+    render('0');
+  }
+
   /* ---- the pipeline run -------------------------------------------- */
   // Each phase lights a station or an edge and moves the packet to it. The
   // timeline is data so the caption and the drawing can never drift apart.
@@ -656,6 +809,12 @@
   ];
 
   let pipeTimer = [];
+  let pipePath = 'both';   // both | bad | good
+  function phasesFor(path) {
+    if (path === 'bad') return PHASES.filter((p, k) => k <= 6);
+    if (path === 'good') return PHASES.filter((p, k) => k !== 6);
+    return PHASES;
+  }
   function runPipe() {
     const fig = document.getElementById('pipe');
     if (!fig) return;
@@ -666,7 +825,8 @@
     packet.classList.remove('on', 'bad');
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    PHASES.forEach((p, k) => {
+    const seq = phasesFor(pipePath);
+    seq.forEach((p, k) => {
       const run = () => {
         if (p.f !== null) fig.querySelectorAll('[data-f="' + p.f + '"]')
           .forEach(e => e.classList.add('lit'));
@@ -684,26 +844,27 @@
       else pipeTimer.push(setTimeout(run, k === 0 ? 120 : 120 + k * 1150));
     });
     if (!reduced) pipeTimer.push(setTimeout(
-      () => packet.classList.remove('on'), 120 + PHASES.length * 1150));
+      () => packet.classList.remove('on'), 120 + seq.length * 1150));
   }
 
   /* ---- step 8: the proposal is thrown back -------------------------- */
   let throwTimer = [];
-  function runThrow() {
+  function runThrow(bad = true) {
     const card = document.getElementById('throwCard');
     const stamp = document.getElementById('stamp');
     if (!card) return;
     throwTimer.forEach(clearTimeout); throwTimer = [];
     card.classList.remove('out', 'back'); stamp.classList.remove('on');
-    throwTimer.push(setTimeout(() => card.classList.add('out'), 450));
+    if (!bad) return;            // a clean answer is not thrown back
+    throwTimer.push(setTimeout(() => card.classList.add('out'), 260));
     throwTimer.push(setTimeout(() => {
       card.classList.remove('out'); card.classList.add('back');
       stamp.classList.add('on');
-    }, 1150));
-    throwTimer.push(setTimeout(() => card.classList.remove('back'), 1700));
+    }, 820));
+    throwTimer.push(setTimeout(() => card.classList.remove('back'), 1340));
   }
 
-  const ON_ENTER = {pipeline: runPipe, verifier: runThrow};
+  const ON_ENTER = {pipeline: runPipe};
 
   function show(next) {
     i = Math.max(0, Math.min(steps.length - 1, next));
@@ -729,6 +890,15 @@
   });
   ticks.forEach(t => t.addEventListener('click', () => show(+t.dataset.go)));
   document.getElementById('replay').addEventListener('click', runPipe);
+  [['pathBoth', 'both'], ['pathBad', 'bad'], ['pathGood', 'good']].forEach(([id, mode]) => {
+    document.getElementById(id).addEventListener('click', () => {
+      pipePath = mode;
+      ['pathBoth', 'pathBad', 'pathGood'].forEach(x => document.getElementById(x)
+        .setAttribute('aria-pressed', x === id ? 'true' : 'false'));
+      runPipe();
+    });
+  });
+  wireStations(); wireFindings(); wireCases();
 
   function fromHash() {
     const n = parseInt((location.hash || '#1').slice(1), 10);
