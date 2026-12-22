@@ -173,6 +173,24 @@ app.py, templates/     the dashboard
 docs/lifecycle.md      the process map: stages, owners, SLAs, blind spots
 ```
 
+## A note on the styling
+
+The dashboard uses Millennium's own design tokens, read off `mlp.com`'s
+computed styles rather than guessed at: `#1434CB` for the blue the site is set
+in, `#071945` for its navy, Prata for display type, and a Helvetica-metric
+stack standing in for Nimbus Sans.
+
+One deliberate departure: the brand site sets body copy in the blue at a 1.1
+line-height, which is right for a landing page and wrong for a screen of
+tables. Long text and table rows here are set in the navy at a readable
+measure, and the blue carries structure, marks and emphasis. Status colours
+(red / amber / green) are *not* themed to the brand — they are reserved for
+state, and each one always travels with its word rather than relying on colour.
+
+There is no logo and no claim of affiliation. This is a personal project built
+on synthetic data; it borrows the visual language so it reads as a plausible
+internal tool, nothing more.
+
 ## What this is not
 
 It is not a model of anyone's real infrastructure. The lifecycle in
