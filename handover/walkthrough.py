@@ -114,13 +114,21 @@ def build(conn):
     # ---------------------------------------------------------------- 4
     # The finding and the sweep are one claim, not two: here is one thing it
     # found, and here is everything else it found in the same second.
-    open_findings = db.rows(conn, """
+    # One example per check, rather than all of them. Fourteen rows tells the
+    # same story as thirty-seven, fits on the screen, and happens to prove that
+    # every check fired at least once.
+    rows = db.rows(conn, """
         SELECT kind, severity, summary, asset_id, request_id, rack_id, evidence,
                first_seen FROM finding WHERE status != 'resolved'
         ORDER BY CASE severity WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,
-                 kind LIMIT 24""")
-    for f in open_findings:
+                 kind, first_seen""")
+    open_findings, seen = [], set()
+    for f in rows:
+        if f["kind"] in seen:
+            continue
+        seen.add(f["kind"])
         f["evidence"] = json.loads(f["evidence"])
+        open_findings.append(f)
     kinds = list(snap["findings_by_kind"].items())
     steps.append({
         "n": 0,

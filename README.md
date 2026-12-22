@@ -147,8 +147,12 @@ the person watching:
   comes through clean, because a guardrail that blocks everything is not a
   guardrail.
 
-Arrow keys move, `1`–`8` jump, `R` replays the animation, `N` toggles speaker
-notes, `Esc` returns to the dashboard. Animation is skipped entirely under
+It is keyboard-only, and every step fits one screen — nothing scrolls the
+page. `←` `→` step the animation first and move to the next slide only once
+there is nothing left to show, so the pipeline walks station by station under
+your thumb rather than needing the mouse. `↑` `↓` walk a list, `1`–`8` jump,
+`R` plays the animation through on its own, `N` toggles speaker notes, `Esc`
+returns to the dashboard. Animation is skipped entirely under
 `prefers-reduced-motion`.
 
 ```bash
