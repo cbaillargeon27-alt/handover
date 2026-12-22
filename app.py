@@ -9,7 +9,7 @@ import json
 
 from flask import Flask, render_template, request, redirect, url_for, jsonify
 
-from handover import db, approvals, metrics, reconcile
+from handover import db, approvals, metrics, reconcile, walkthrough
 import config
 
 app = Flask(__name__)
@@ -53,6 +53,12 @@ def dashboard():
         sev_status=SEV_STATUS,
         audit=db.rows(conn, "SELECT * FROM audit ORDER BY id DESC LIMIT 12"),
         automation=metrics.automation_line(conn))
+
+
+@app.get("/walkthrough")
+def walk():
+    """Presentation mode - the same system, told as nine steps."""
+    return render_template("walkthrough.html", steps=walkthrough.build(_conn()))
 
 
 @app.post("/approve/<proposal_id>")

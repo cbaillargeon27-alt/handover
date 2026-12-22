@@ -127,6 +127,26 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python cli.py serve             # dashboard on :5005
 ```
 
+### Presentation mode
+
+`/walkthrough` tells the same system as nine steps, built from the live
+database rather than from screenshots — the messy email and the fields intake
+refuses to guess, the lifecycle, a real finding with its evidence, the model's
+proposal, **the verifier blocking a deliberately wrong answer while you watch**,
+the approval with a name on it, and the numbers read honestly.
+
+Arrow keys move, `1`–`9` jump, `N` toggles speaker notes, `Esc` returns to the
+dashboard.
+
+```bash
+HANDOVER_STUB=1 .venv/bin/python cli.py demo   # or with a real key, drop the prefix
+.venv/bin/python cli.py serve                  # then open /walkthrough
+```
+
+`cli.py demo` runs the real pipeline end to end — seed, check, triage, then a
+genuine approve and a genuine reject — so step 8 has an actual audit trail to
+show. Nothing in it is staged.
+
 The AI layer needs credentials:
 
 ```bash

@@ -1,0 +1,28 @@
+{
+  "email": "From: dan.levine@\nSubject: more boxes\n\nHey - we're going to need a few more servers for the quant team in NY4 at some\npoint before the end of Q1. Same spec as the last batch. Can you get the\npaperwork moving?\n\nThanks\nDan\n",
+  "drafted_by": "stub",
+  "requester": "",
+  "team": "",
+  "site": "NY4",
+  "qty": 0,
+  "model": "",
+  "needed_by": "",
+  "justification": "From: dan.levine@\nSubject: more boxes\n\nHey - we're going to need a few more servers for the quant team in NY4 at some\npo",
+  "missing_fields": [
+    "qty",
+    "needed_by",
+    "requester",
+    "team",
+    "model"
+  ],
+  "clarifying_questions": [
+    "stub: which site?"
+  ],
+  "confidence": 0.3,
+  "verify": {
+    "verdict": "clean",
+    "hard": [],
+    "soft": [],
+    "checked_at": "2026-12-22T17:36:38+00:00"
+  }
+}

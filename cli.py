@@ -138,6 +138,13 @@ def cmd_intake(args):
         return 1
     text = open(args.file).read() if args.file else args.text
     res = intake.intake(conn, text)
+    if args.save:
+        with open(args.save, "w") as fh:
+            # "model" is a field of the parsed request (the server model), so
+            # the model that did the parsing goes under its own key.
+            json.dump({"email": text, "drafted_by": res["model"],
+                       **res["parsed"], "verify": res["verify"]}, fh, indent=2)
+        print(f"  saved to {args.save}")
     p = res["parsed"]
     print(f"{BOLD}parsed request{OFF} (via {res['model']})")
     for k in ("requester", "team", "site", "qty", "model", "needed_by"):
@@ -187,6 +194,46 @@ def cmd_audit(args):
             print(f"    {GREY}{r['before']} -> {r['after']}{OFF}")
 
 
+def cmd_demo(args):
+    """Build a complete, presentable state in one go.
+
+    Runs the real pipeline end to end - seed, check, triage, then a genuine
+    approve and a genuine reject - so presentation mode has an audit trail
+    and a decided queue to show. Nothing here is faked: the approval applies
+    a real diff and the rejection records a real reason.
+    """
+    conn = db.init(reset=True)
+    seed.build(conn, n_assets=args.assets, seed=args.seed)
+    run_id, found = reconcile.run(conn)
+    print(f"seeded and checked: {len(found)} findings ({run_id})")
+
+    if not llm.available():
+        print("no API key and HANDOVER_STUB is unset - stopping before triage.\n"
+              "Export ANTHROPIC_API_KEY for a real demo, or re-run with "
+              "HANDOVER_STUB=1 for the offline stand-in.", file=sys.stderr)
+        return 1
+
+    drafted = triage.propose_open(conn, limit=args.limit)
+    print(f"drafted {len(drafted)} proposals")
+
+    # One genuine approval and one genuine rejection, so the audit trail and
+    # the queue on step 8 are real rather than staged.
+    actionable = [(pid, pl) for pid, pl, rep in drafted
+                  if rep["verdict"] != "blocked"
+                  and pl["proposed_change"]["target_table"] != "none"]
+    if actionable:
+        pid, _ = actionable[0]
+        res = approvals.approve(conn, pid, args.actor, "matches the floor scan")
+        print(f"approved {pid}: {res['before']} -> {res['after']}")
+    if len(actionable) > 1:
+        pid, _ = actionable[1]
+        approvals.reject(conn, pid, args.actor, "network owns the cabling, not DC ops")
+        print(f"rejected {pid}")
+
+    print(f"\n{metrics.automation_line(conn)}")
+    print(f"\nwalkthrough ready - cli.py serve, then /walkthrough")
+
+
 def cmd_serve(args):
     from app import app
     print(f"dashboard on http://127.0.0.1:{args.port}")
@@ -231,6 +278,9 @@ def main():
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--file")
     g.add_argument("--text")
+    p.add_argument("--save", metavar="PATH",
+                   help="cache the parse for presentation mode "
+                        "(examples/parsed_request.json)")
 
     p = sub.add_parser("digest"); p.set_defaults(fn=cmd_digest)
 
@@ -239,6 +289,13 @@ def main():
 
     p = sub.add_parser("audit"); p.set_defaults(fn=cmd_audit)
     p.add_argument("--limit", type=int, default=25)
+
+    p = sub.add_parser("demo", help="build a complete state for presentation mode")
+    p.set_defaults(fn=cmd_demo)
+    p.add_argument("--assets", type=int, default=200)
+    p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--limit", type=int, default=12)
+    p.add_argument("--as", dest="actor", default="demo.operator")
 
     p = sub.add_parser("serve"); p.set_defaults(fn=cmd_serve)
     p.add_argument("--port", type=int, default=5005)

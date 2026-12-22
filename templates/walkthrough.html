@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handover — walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prata&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --brand: #1434CB; --brand-ink: #0f2aa3; --navy: #071945; --navy-2: #3c4a72;
+    --muted: #7b86a6; --surface: #ffffff; --plane: #f6f7fc;
+    --rule: #dde2f2; --rule-strong: #c3cbe6; --tint: #eef1fb;
+    --good: #0ca30c; --warning: #fab219; --critical: #d03b3b;
+    --sans: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+    --serif: "Prata", "Times New Roman", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--plane); color: var(--navy);
+    font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased;
+    display: flex; flex-direction: column;
+  }
+
+  /* ---- chrome ---- */
+  .bar {
+    display: flex; align-items: center; gap: 18px; padding: 16px 32px;
+    border-bottom: 1px solid var(--rule); background: var(--surface); flex: none;
+  }
+  .bar .mark { font: 400 20px var(--serif); color: var(--brand); }
+  .bar .tag {
+    font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase;
+    font-weight: 600; color: var(--muted); border: 1px solid var(--rule-strong);
+    border-radius: 2px; padding: 3px 8px;
+  }
+  .bar .spacer { flex: 1; }
+  .ticks { display: flex; gap: 5px; }
+  .tick {
+    width: 26px; height: 4px; background: var(--rule-strong); border: 0;
+    padding: 0; cursor: pointer; border-radius: 1px;
+  }
+  .tick[aria-current="true"] { background: var(--brand); }
+  .counter {
+    font-size: 12.5px; color: var(--navy-2); font-variant-numeric: tabular-nums;
+    min-width: 72px; text-align: right;
+  }
+
+  /* ---- stage ---- */
+  main { flex: 1; overflow-y: auto; }
+  .step { display: none; max-width: 1060px; margin: 0 auto; padding: 44px 40px 36px; }
+  .step.on { display: block; animation: rise .22s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; } }
+  .n {
+    font: 400 15px var(--serif); color: var(--brand); letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 14px;
+  }
+  h1 { font: 400 42px/1.15 var(--serif); color: var(--brand); margin: 0 0 18px; }
+  .lede { font-size: 19px; line-height: 1.5; color: var(--navy); max-width: 62ch; margin: 0 0 32px; }
+  .note {
+    margin-top: 30px; padding-left: 16px; border-left: 2px solid var(--rule-strong);
+    color: var(--navy-2); font-size: 15px; max-width: 70ch;
+  }
+
+  /* ---- shared pieces ---- */
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 2px;
+    padding: 18px 20px;
+  }
+  .card.lead { border-top: 3px solid var(--brand); }
+  .card h4 {
+    margin: 0 0 14px; font-size: 10.5px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--brand); font-weight: 600;
+  }
+  .kv { display: grid; grid-template-columns: 96px 1fr; gap: 4px 12px; font-size: 13.5px; }
+  .kv dt { color: var(--muted); }
+  .kv dd {
+    margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px; color: var(--navy); word-break: break-word;
+  }
+  .kv .hit dd, .kv dd.hit { color: var(--critical); font-weight: 600; }
+  .kv .hit dt { color: var(--critical); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .pill {
+    display: inline-block; font-size: 10.5px; letter-spacing: 0.09em;
+    text-transform: uppercase; font-weight: 600; border: 1px solid var(--rule-strong);
+    border-radius: 2px; padding: 3px 9px; color: var(--brand); background: var(--surface);
+  }
+  .sev {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.09em; font-weight: 600; color: var(--navy-2);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .dot.critical { background: var(--critical); }
+  .dot.warning { background: var(--warning); }
+  .dot.good { background: var(--good); }
+  .dot.muted { background: var(--rule-strong); }
+  .stat { font: 400 15px var(--sans); color: var(--navy-2); margin-top: 22px; }
+  .stat b { color: var(--brand); font-weight: 600; }
+  pre.email {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 2px;
+    padding: 18px 20px; font-size: 13px; line-height: 1.6; white-space: pre-wrap;
+    margin: 0; color: var(--navy); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .bars { display: grid; gap: 7px; }
+  .bar-row { display: grid; grid-template-columns: 150px 1fr 38px; align-items: center; gap: 12px; }
+  .bar-row .lab { text-align: right; font-size: 13px; color: var(--navy-2);
+                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-row .track { height: 14px;
+    background: linear-gradient(var(--rule),var(--rule)) left center / 100% 1px no-repeat; }
+  .bar-row .fill { height: 14px; background: var(--brand); border-radius: 0 3px 3px 0; min-width: 2px; }
+  .bar-row .fill[data-zero="1"] { background: var(--rule); }
+  .bar-row .val { font-size: 13px; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .diff {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px;
+    background: var(--tint); border: 1px solid var(--rule); border-radius: 2px;
+    padding: 14px 16px; line-height: 1.8; color: var(--navy);
+  }
+  .diff .minus { color: var(--critical); }
+  .diff .plus { color: #0b7d0b; }
+  .msg { white-space: pre-wrap; border-left: 2px solid var(--brand); padding-left: 14px;
+         color: var(--navy); font-size: 14.5px; max-width: 66ch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; color: var(--brand); font-weight: 600; font-size: 10.5px;
+       text-transform: uppercase; letter-spacing: 0.1em;
+       border-bottom: 1px solid var(--rule-strong); padding: 0 12px 9px 0; }
+  td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule); }
+  tr:last-child td { border-bottom: none; }
+  td.phys { color: var(--brand); font-weight: 600; }
+  .bignum { display: flex; gap: 36px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .bignum div { min-width: 150px; }
+  .bignum .v { font: 400 40px/1.05 var(--serif); color: var(--brand); }
+  .bignum .k { font-size: 13px; color: var(--navy-2); margin-top: 6px; max-width: 22ch; }
+  ul.plain { list-style: none; padding: 0; margin: 10px 0 0; }
+  ul.plain li { padding: 7px 0; border-bottom: 1px solid var(--rule); font-size: 14px;
+                color: var(--navy-2); display: flex; gap: 10px; }
+  ul.plain li:last-child { border-bottom: 0; }
+  .step.dense h1 { font-size: 38px; margin-bottom: 14px; }
+  .step.dense .lede { font-size: 17px; margin-bottom: 24px; }
+  .step.dense td { padding: 5px 12px 5px 0; font-size: 13px; }
+  .step.dense th { padding-bottom: 7px; }
+  .step.dense .bars { gap: 4px; }
+  .step.dense .bar-row .track, .step.dense .bar-row .fill { height: 12px; }
+  .step.dense .note { margin-top: 20px; }
+
+  .verdict {
+    display: inline-flex; align-items: center; gap: 8px; font-weight: 600;
+    font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+    border: 1px solid var(--critical); color: var(--critical);
+    border-radius: 2px; padding: 5px 12px;
+  }
+
+  /* ---- speaker notes ---- */
+  .say {
+    display: none; flex: none; background: var(--navy); color: #fff;
+    padding: 14px 32px; font-size: 14.5px; line-height: 1.5;
+  }
+  body.notes .say { display: block; }
+  .say b { color: #9fb4ff; font-weight: 600; letter-spacing: 0.08em;
+           text-transform: uppercase; font-size: 10.5px; margin-right: 10px; }
+
+  .help { padding: 12px 32px; font-size: 12px; color: var(--muted);
+          border-top: 1px solid var(--rule); background: var(--surface); flex: none; }
+  .help kbd {
+    font: inherit; border: 1px solid var(--rule-strong); border-bottom-width: 2px;
+    border-radius: 3px; padding: 1px 6px; color: var(--navy-2); background: var(--plane);
+  }
+  .help a { color: var(--brand); }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <span class="mark">Handover</span>
+  <span class="tag">synthetic data</span>
+  <span class="spacer"></span>
+  <div class="ticks" id="ticks">
+    {% for s in steps %}<button class="tick" data-go="{{ loop.index0 }}"
+      title="{{ s.title }}" aria-current="{{ 'true' if loop.first else 'false' }}"></button>{% endfor %}
+  </div>
+  <span class="counter" id="counter">1 / {{ steps|length }}</span>
+</div>
+
+<main id="stage">
+{% for s in steps %}
+<section class="step{{ ' on' if loop.first }}{{ ' dense' if s.kind == 'lifecycle' }}"
+         data-say="{{ s.say }}">
+  <div class="n">Step {{ s.n }}</div>
+  <h1>{{ s.title }}</h1>
+  <p class="lede">{{ s.lede }}</p>
+
+  {# ---------------------------------------------------------- 1 #}
+  {% if s.kind == 'three_records' %}
+    <div class="grid3">
+      <div class="card lead">
+        <h4>Inventory — the asset database</h4>
+        <dl class="kv">
+          <dt>asset</dt><dd>{{ s.records.inventory.asset_id }}</dd>
+          <dt class="hit">serial</dt><dd class="hit">{{ s.records.inventory.serial }}</dd>
+          <dt>status</dt><dd>{{ s.records.inventory.status }}</dd>
+          <dt>location</dt><dd>{{ s.records.inventory.rack_id }} U{{ s.records.inventory.ru }}</dd>
+        </dl>
+      </div>
+      <div class="card lead">
+        <h4>Ticket — the workflow tool</h4>
+        <dl class="kv">
+          <dt>ticket</dt><dd>{{ s.records.ticket.ticket_id if s.records.ticket else '—' }}</dd>
+          <dt>stage</dt><dd>{{ s.records.ticket.stage if s.records.ticket else '—' }}</dd>
+          <dt>owner</dt><dd>{{ s.records.ticket.assignee_team if s.records.ticket else '—' }}</dd>
+          <dt>since</dt><dd>{{ s.records.ticket.stage_since[:10] if s.records.ticket else '—' }}</dd>
+        </dl>
+      </div>
+      <div class="card lead">
+        <h4>Floor scan — what is in the rack</h4>
+        <dl class="kv">
+          <dt>scan</dt><dd>{{ s.records.scan.scan_id if s.records.scan else '—' }}</dd>
+          <dt class="hit">serial</dt><dd class="hit">{{ s.records.scan.serial_seen if s.records.scan else '—' }}</dd>
+          <dt>cabled</dt><dd>{{ 'yes' if s.records.scan and s.records.scan.cabled else 'no' }}</dd>
+          <dt>location</dt><dd>{{ s.records.scan.rack_id }} U{{ s.records.scan.ru }}</dd>
+        </dl>
+      </div>
+    </div>
+    <p class="stat"><b>{{ s.disagreement }}</b></p>
+
+  {# ---------------------------------------------------------- 2 #}
+  {% elif s.kind == 'intake' %}
+    <div class="grid2">
+      <div>
+        <h4 style="color:var(--brand);font-size:10.5px;letter-spacing:.12em;
+                   text-transform:uppercase;margin:0 0 12px">What arrives</h4>
+        <pre class="email">{{ s.email }}</pre>
+      </div>
+      <div>
+        <h4 style="color:var(--brand);font-size:10.5px;letter-spacing:.12em;
+                   text-transform:uppercase;margin:0 0 12px">What comes out</h4>
+        {% if s.parsed %}
+        <div class="card">
+          <dl class="kv">
+            {% for f in ['requester','team','site','qty','model','needed_by'] %}
+              {% set v = s.parsed.get(f) %}
+              {% set gone = f in s.parsed.missing_fields %}
+              <dt {% if gone %}class="hit"{% endif %}>{{ f }}</dt>
+              <dd {% if gone %}class="hit"{% endif %}>{{ v if v and not gone else 'NOT STATED' }}</dd>
+            {% endfor %}
+          </dl>
+          <p style="margin:16px 0 0;font-size:13.5px;color:var(--navy-2)">
+            <span class="sev"><i class="dot warning"></i>{{ s.parsed.missing_fields|length }} fields
+            the email never stated</span></p>
+          <p class="mono" style="font-size:12px;color:var(--muted);margin:10px 0 0">
+            parsed by {{ s.parsed.drafted_by }}</p>
+        </div>
+        {% else %}
+        <div class="card"><p style="margin:0;color:var(--muted)">
+          Run <span class="mono">cli.py intake --file examples/request_email.txt
+          --save examples/parsed_request.json</span> to populate this step.</p></div>
+        {% endif %}
+      </div>
+    </div>
+
+  {# ---------------------------------------------------------- 3 #}
+  {% elif s.kind == 'lifecycle' %}
+    <div class="grid2">
+      <table>
+        <thead><tr><th>Stage</th><th>Owner</th><th>SLA</th><th>Testable</th></tr></thead>
+        <tbody>
+        {% for st in s.stages %}
+          <tr>
+            <td class="mono {{ 'phys' if st.physical }}">{{ st.stage }}</td>
+            <td>{{ st.owner }}</td>
+            <td class="mono">{{ st.sla if st.sla < 9999 else '—' }}</td>
+            <td>{{ 'against the floor' if st.physical else 'records only' }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div class="card">
+        <h4>Where the fleet is right now</h4>
+        <div class="bars">
+          {% for st in s.stages %}
+          <div class="bar-row">
+            <div class="lab">{{ st.stage }}</div>
+            <div class="track"><div class="fill" data-zero="{{ 1 if st.count == 0 else 0 }}"
+              style="width: {{ (100 * st.count / s.funnel_max)|round(1) }}%"></div></div>
+            <div class="val">{{ st.count }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+  {# ---------------------------------------------------------- 4 #}
+  {% elif s.kind == 'finding' %}
+    <div class="card lead">
+      <h3 style="margin:0 0 10px;font-size:16px;display:flex;gap:12px;align-items:center">
+        <span class="mono">{{ s.finding.kind }}</span>
+        <span class="sev"><i class="dot critical"></i>{{ s.finding.severity }}</span>
+        <span class="pill">found by the checker</span>
+      </h3>
+      <p style="margin:0 0 18px;font-size:17px">{{ s.finding.summary }}</p>
+      <dl class="kv" style="grid-template-columns:150px 1fr">
+        {% for k, v in s.evidence.items() %}
+          <dt>{{ k }}</dt><dd>{{ v }}</dd>
+        {% endfor %}
+      </dl>
+    </div>
+    <p class="stat"><b>{{ s.stat }}</b></p>
+
+  {# ---------------------------------------------------------- 5 #}
+  {% elif s.kind == 'checks' %}
+    <div class="card">
+      <div class="bars">
+        {% for kind, n in s.kinds %}
+        <div class="bar-row">
+          <div class="lab">{{ kind }}</div>
+          <div class="track"><div class="fill"
+            style="width: {{ (100 * n / s.kind_max)|round(1) }}%"></div></div>
+          <div class="val">{{ n }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <p class="stat"><b>{{ s.records_compared }}</b> records compared on every run,
+      unattended, in under a second.</p>
+
+  {# ---------------------------------------------------------- 6 #}
+  {% elif s.kind == 'proposal' %}
+    {% if s.proposal %}
+    <div class="card lead">
+      <h3 style="margin:0 0 12px;font-size:15px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <span class="mono">{{ s.proposal.proposal_id }}</span>
+        <span>{{ s.proposal.kind }}</span>
+        <span class="pill">{{ s.proposal.owner_team }}</span>
+        <span class="pill">confidence {{ '%.2f'|format(s.proposal.confidence or 0) }}</span>
+        <span class="pill">{{ s.proposal.model }}</span>
+      </h3>
+      <p style="margin:0 0 16px"><strong style="color:var(--brand)">Likely cause.</strong>
+        {{ s.proposal.likely_cause }}</p>
+      {% if s.diff and s.diff.target_table != 'none' %}
+      <div class="diff">
+        {{ s.diff.target_table }}.{{ s.diff.field }} on {{ s.diff.target_id }}<br>
+        <span class="minus">- {{ s.before }}</span><br>
+        <span class="plus">+ {{ s.diff.new_value }}</span>
+      </div>
+      {% else %}
+      <div class="diff">no record change proposed — this one needs a person to go and look</div>
+      {% endif %}
+      <p style="margin:16px 0 8px;font-size:10.5px;letter-spacing:.12em;
+                text-transform:uppercase;color:var(--brand);font-weight:600">Drafted message</p>
+      <div class="msg">{{ s.proposal.draft_message }}</div>
+    </div>
+    {% endif %}
+
+  {# ---------------------------------------------------------- 7 #}
+  {% elif s.kind == 'verifier' %}
+    <div class="grid2">
+      <div class="card">
+        <h4>What the model returned</h4>
+        <p style="margin:0 0 14px"><strong style="color:var(--brand)">Cause.</strong>
+          {{ s.payload.likely_cause }}</p>
+        <div class="diff">
+          inventory.status on {{ s.payload.proposed_change.target_id }}<br>
+          <span class="plus">+ {{ s.payload.proposed_change.new_value }}</span>
+        </div>
+        <p style="margin:14px 0 0"><span class="pill">{{ s.payload.owner_team }}</span>
+          <span class="pill">confidence {{ s.payload.confidence }}</span></p>
+      </div>
+      <div class="card" style="border-top:3px solid var(--critical)">
+        <h4 style="color:var(--critical)">What the database says</h4>
+        <dl class="kv">
+          <dt>asset</dt><dd>{{ s.scan.asset_id }}</dd>
+          <dt class="hit">cabled</dt><dd class="hit">no</dd>
+          <dt>rack</dt><dd>{{ s.scan.rack_id }} U{{ s.scan.ru }}</dd>
+        </dl>
+        {% if s.report %}
+        <p style="margin:18px 0 10px"><span class="verdict">
+          <i class="dot critical"></i>{{ s.report.verdict }}</span></p>
+        <ul class="plain">
+        {% for c in s.report.hard %}
+          <li><i class="dot critical" style="margin-top:6px"></i>
+            <span><strong class="mono" style="color:var(--navy)">{{ c.check }}</strong><br>{{ c.detail }}</span></li>
+        {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </div>
+
+  {# ---------------------------------------------------------- 8 #}
+  {% elif s.kind == 'approval' %}
+    <div class="grid2">
+      <div class="card lead">
+        <h4>The last applied change</h4>
+        {% if s.audit %}
+        <dl class="kv" style="grid-template-columns:110px 1fr">
+          <dt>when</dt><dd>{{ s.audit.at[:10] }} {{ s.audit.at[11:19] }}</dd>
+          <dt>who</dt><dd>{{ s.audit.actor }}</dd>
+          <dt>action</dt><dd>{{ s.audit.action }}</dd>
+          <dt>object</dt><dd>{{ s.audit.object_id }}</dd>
+        </dl>
+        <div class="diff" style="margin-top:14px">
+          {% for field, was in (s.before or {}).items() %}
+            {{ field }}<br>
+            <span class="minus">- {{ was }}</span><br>
+            <span class="plus">+ {{ (s.after or {}).get(field) }}</span>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p style="color:var(--muted);margin:0">Nothing has been applied yet —
+          approve something in the dashboard and it appears here.</p>
+        {% endif %}
+      </div>
+      <div class="card">
+        <h4>The queue</h4>
+        <ul class="plain">
+          {% for st, n in s.counts.items() %}
+          <li><i class="dot {{ 'critical' if st == 'blocked' else ('good' if st.startswith('applied') else 'muted') }}"
+                 style="margin-top:6px"></i>
+            <span><strong style="color:var(--navy)">{{ n }}</strong> {{ st }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+  {# ---------------------------------------------------------- 9 #}
+  {% elif s.kind == 'impact' %}
+    <div class="bignum">
+      {% for v, k in s.evals %}
+      <div><div class="v">{{ v }}</div><div class="k">{{ k }}</div></div>
+      {% endfor %}
+    </div>
+    <div class="card" style="margin-top:28px">
+      <h4>What it still cannot see</h4>
+      <ul class="plain">
+        {% for b in s.blind_spots %}
+        <li><i class="dot warning" style="margin-top:6px"></i><span>{{ b }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <p class="note">{{ s.note }}</p>
+</section>
+{% endfor %}
+</main>
+
+<div class="say" id="say"><b>say</b><span id="sayText"></span></div>
+<div class="help">
+  <kbd>←</kbd> <kbd>→</kbd> move &nbsp;·&nbsp; <kbd>N</kbd> speaker notes
+  &nbsp;·&nbsp; <kbd>Esc</kbd> <a href="/">back to the dashboard</a>
+</div>
+
+<script>
+  const steps = [...document.querySelectorAll('.step')];
+  const ticks = [...document.querySelectorAll('.tick')];
+  const counter = document.getElementById('counter');
+  const sayText = document.getElementById('sayText');
+  let i = 0;
+
+  function show(next) {
+    i = Math.max(0, Math.min(steps.length - 1, next));
+    steps.forEach((s, k) => s.classList.toggle('on', k === i));
+    ticks.forEach((t, k) => t.setAttribute('aria-current', k === i ? 'true' : 'false'));
+    counter.textContent = (i + 1) + ' / ' + steps.length;
+    sayText.textContent = steps[i].dataset.say || '';
+    document.getElementById('stage').scrollTop = 0;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { show(i + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { show(i - 1); e.preventDefault(); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(steps.length - 1);
+    else if (e.key.toLowerCase() === 'n') document.body.classList.toggle('notes');
+    else if (e.key === 'Escape') location.href = '/';
+    else if (/^[1-9]$/.test(e.key)) show(parseInt(e.key, 10) - 1);
+  });
+  ticks.forEach(t => t.addEventListener('click', () => show(+t.dataset.go)));
+
+  function fromHash() {
+    const n = parseInt((location.hash || '#1').slice(1), 10);
+    return isNaN(n) ? 0 : n - 1;
+  }
+  // A hash change on the same document does not re-run this script, so a
+  // deep link from an already-open deck has to be handled explicitly.
+  window.addEventListener('hashchange', () => {
+    if (fromHash() !== i) show(fromHash());
+  });
+  show(fromHash());
+</script>
+</body>
+</html>
